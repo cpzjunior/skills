@@ -1,0 +1,11 @@
+Contribute only changes that make the skills more accurate, clearer or more useful to coding agents.
+
+When editing:
+
+* Keep each skill as a folder with a `SKILL.md` whose frontmatter `name` equals the folder name (lowercase, hyphens) and whose `description` states what the skill does and when to use it.
+* Treat a domain as a skill: shared principles plus a routing table; put specialized content in sub-skill folders inside it and register each in the table.
+* Write direct instructions with their reasons; no personal paths, credentials or machine-specific details.
+* Prefer lessons proven in real projects and link public examples.
+* Update the README index in every language (`README.md`, `.es.md`, `.it.md`, `.pt-BR.md`, `.ai.md`) when adding or renaming a skill.
+
+For a new skill or domain, open an issue first. Contributions are distributed under the CC BY 4.0 license. The maintainer has final editorial authority.

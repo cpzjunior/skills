@@ -1,0 +1,38 @@
+| 🇺🇸 [en](CONTRIBUTING.md) | 🇪🇸 [es](CONTRIBUTING.es.md) | 🇮🇹 [it](CONTRIBUTING.it.md) | 🇧🇷 [pt-BR](CONTRIBUTING.pt-BR.md) | 🤖 [ai](CONTRIBUTING.ai.md) |
+|---|---|---|---|---|
+
+# Contributing
+
+Contributions are welcome: fixes, clearer instructions, lessons learned from real projects
+and new skills.
+
+## Issues
+
+Use issues to report a skill that misleads an agent, propose a new skill or discuss
+significant changes. Describe the task, the agent you used and what went wrong.
+
+## Pull Requests
+
+Keep pull requests focused and explain what changed and why. For a new skill or domain,
+open an issue first.
+
+## Skill Guidelines
+
+* Each skill is a folder with a `SKILL.md`; the `name` in the frontmatter equals the folder
+  name, in lowercase with hyphens.
+* The `description` says what the skill does and when to use it: agents choose skills by it.
+* A domain is a skill with shared principles and a routing table; put specialized content
+  in sub-skills inside it, and add each one to the table.
+* Write for agents: short, direct instructions; explain the reason behind rules; no
+  personal paths or machine-specific details.
+* Prefer lessons proven in real projects, and link to them when they are public.
+* Update the README index (in every language) when adding a skill.
+
+## Discussions
+
+Different perspectives are welcome. Critique ideas, not individuals.
+
+## License
+
+By contributing, you agree that your contributions may be distributed under the project's
+[CC BY 4.0 license](LICENSE).
