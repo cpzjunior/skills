@@ -12,8 +12,8 @@ this file adds the MonoGame specifics.
 
 Reference implementations, built with these conventions:
 
-- https://github.com/cpzjunior/paddle-grand-master (Pong-like, tournaments, boost, gravity modifiers, trajectory prediction)
 - https://github.com/cpzjunior/air-hockey-pro (2D mallet physics with sub-steps, CPU plans, career with reputation and story, table modifiers)
+- https://github.com/cpzjunior/paddle-grand-master (Pong-like, tournaments, boost, gravity modifiers, trajectory prediction)
 
 When available, read the latest one's `README.ai.md`, `CONTRIBUTING.ai.md` and
 `docs/*/README.ai.md` first: they are a compact specification. Open source files only as
