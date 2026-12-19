@@ -11,7 +11,7 @@ então funciona no Claude Code e em outros agentes que leem `SKILL.md`.
 
 | Domínio | O que cobre |
 |---|---|
-| [`game-development`](game-development/SKILL.md) | Criação e extensão de jogos |
+| [`game-development`](game-development/SKILL.md) | Tudo relacionado a desenvolvimento de jogos |
 
 Um domínio é um roteador: um `SKILL.md` curto com uma tabela que aponta para as skills em
 pastas dentro dele. O agente lê o roteador e abre só a skill de que a tarefa precisa, em vez

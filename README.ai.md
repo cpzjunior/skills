@@ -6,6 +6,6 @@ This repository is a collection of agent skills organized by domain, in the open
 
 ## Domains
 
-* `game-development` (`game-development/SKILL.md`): creating and extending games.
+* `game-development` (`game-development/SKILL.md`): everything related to game development.
 
 Contribution rules for agents: `CONTRIBUTING.ai.md`.
