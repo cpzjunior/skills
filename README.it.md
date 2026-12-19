@@ -11,12 +11,12 @@ quindi funziona con Claude Code e con altri agenti che leggono `SKILL.md`.
 
 | Dominio | Skill | Cosa fa |
 |---|---|---|
-| Sviluppo di giochi | [`game-development`](game-development/SKILL.md) | Principi comuni a ogni gioco e instradamento verso sub-skill specializzate |
+| Sviluppo di giochi | [`game-development`](game-development/SKILL.md) | Indirizza le attività sui giochi alla skill giusta |
 | | [`create-didactic-monogame`](game-development/create-didactic-monogame/SKILL.md) | Crea giochi 2D didattici e completamente documentati con MonoGame (C#/.NET) |
 
-Anche un dominio è una skill: contiene i principi del dominio e una tabella di
-instradamento, e le sue sub-skill stanno in cartelle al suo interno. L'agente legge una
-sub-skill solo quando il compito ne ha bisogno.
+Un dominio è un router: un `SKILL.md` breve con una tabella che punta alle skill nelle
+cartelle al suo interno. L'agente legge il router e apre solo la skill di cui il compito ha
+bisogno, invece di leggere tutte le skill del progetto.
 
 ## Installazione
 
@@ -34,6 +34,7 @@ Se hai già un'altra skill chiamata `game-development`, copia la cartella con un
 
 - [Paddle Grand Master](https://github.com/cpzjunior/paddle-grand-master)
 - [Air Hockey Pro](https://github.com/cpzjunior/air-hockey-pro)
+- [Crappy Bird](https://github.com/cpzjunior/crappy-bird)
 
 ## Contributi e licenza
 

@@ -3,7 +3,7 @@ Contribute only changes that make the skills more accurate, clearer or more usef
 When editing:
 
 * Keep each skill as a folder with a `SKILL.md` whose frontmatter `name` equals the folder name (lowercase, hyphens) and whose `description` states what the skill does and when to use it.
-* Treat a domain as a skill: shared principles plus a routing table; put specialized content in sub-skill folders inside it and register each in the table.
+* Treat a domain as a router: its `SKILL.md` has only frontmatter, one instruction and a table of skills, and its `description` covers the whole domain. Put rules, principles and examples in the skills inside it and register each in the table.
 * Write direct instructions with their reasons; no personal paths, credentials or machine-specific details.
 * Prefer lessons proven in real projects and link public examples.
 * Update the README index in every language (`README.md`, `.es.md`, `.it.md`, `.pt-BR.md`, `.ai.md`) when adding or renaming a skill.

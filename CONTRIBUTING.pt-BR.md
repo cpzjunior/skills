@@ -21,8 +21,11 @@ domínio novo, abra uma issue antes.
 * Cada skill é uma pasta com um `SKILL.md`; o `name` do frontmatter é igual ao nome da
   pasta, em minúsculas com hífens.
 * A `description` diz o que a skill faz e quando usá-la: é por ela que o agente escolhe.
-* Um domínio é uma skill com princípios comuns e uma tabela de roteamento; o conteúdo
-  especializado vai em sub-skills dentro dele, cada uma registrada na tabela.
+* Um domínio é um roteador: o `SKILL.md` dele tem só o frontmatter, uma instrução e uma
+  tabela de skills. A `description` cobre o domínio inteiro, porque é por ela que o agente o
+  escolhe.
+* Regras, princípios e exemplos ficam nas skills dentro do domínio; registre cada skill na
+  tabela.
 * Escreva para agentes: instruções curtas e diretas, com o porquê das regras, sem caminhos
   pessoais nem detalhes de uma máquina específica.
 * Prefira lições comprovadas em projetos reais e coloque o link quando forem públicos.

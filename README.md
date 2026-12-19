@@ -11,12 +11,12 @@ format, so it works with Claude Code and other agents that read `SKILL.md`.
 
 | Domain | Skill | What it does |
 |---|---|---|
-| Game development | [`game-development`](game-development/SKILL.md) | Shared principles for any game and routing to specialized sub-skills |
+| Game development | [`game-development`](game-development/SKILL.md) | Routes game tasks to the matching skill |
 | | [`create-didactic-monogame`](game-development/create-didactic-monogame/SKILL.md) | Create didactic, fully documented 2D games with MonoGame (C#/.NET) |
 
-A domain is itself a skill: it holds the principles of the domain and a routing table, and
-its sub-skills live in folders inside it. The agent reads a sub-skill only when the task
-needs it.
+A domain is a router: a short `SKILL.md` with a table that points to the skills in folders
+inside it. The agent reads the router and opens only the skill the task needs, instead of
+reading every skill in the project.
 
 ## Install
 
@@ -35,6 +35,7 @@ different name.
 
 - [Paddle Grand Master](https://github.com/cpzjunior/paddle-grand-master)
 - [Air Hockey Pro](https://github.com/cpzjunior/air-hockey-pro)
+- [Crappy Bird](https://github.com/cpzjunior/crappy-bird)
 
 ## Contributing and license
 

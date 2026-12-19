@@ -21,8 +21,10 @@ open an issue first.
 * Each skill is a folder with a `SKILL.md`; the `name` in the frontmatter equals the folder
   name, in lowercase with hyphens.
 * The `description` says what the skill does and when to use it: agents choose skills by it.
-* A domain is a skill with shared principles and a routing table; put specialized content
-  in sub-skills inside it, and add each one to the table.
+* A domain is a router: its `SKILL.md` has only the frontmatter, one instruction and a table
+  of skills. Its `description` covers the whole domain, because agents choose it by that.
+* Rules, principles and examples go in the skills inside the domain; add each skill to the
+  table.
 * Write for agents: short, direct instructions; explain the reason behind rules; no
   personal paths or machine-specific details.
 * Prefer lessons proven in real projects, and link to them when they are public.

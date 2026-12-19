@@ -7,23 +7,30 @@ description: Create or extend a didactic, fully documented 2D game with MonoGame
 
 A didactic game is read as much as it is played: every public member is documented, the
 docs explain why each decision was made, and the architecture stays simple enough to
-follow from top to bottom. Apply the principles of the parent `game-development` skill;
-this file adds the MonoGame specifics.
+follow from top to bottom.
 
-Reference implementations, built with these conventions:
+## Games built with this skill
 
-- https://github.com/cpzjunior/air-hockey-pro (2D mallet physics with sub-steps, CPU plans, career with reputation and story, table modifiers)
-- https://github.com/cpzjunior/paddle-grand-master (Pong-like, tournaments, boost, gravity modifiers, trajectory prediction)
+Optional references. If one is close to the new game, read only that one, starting with
+its `README.ai.md`; open chapters and source files only as needed.
 
-When available, read the latest one's `README.ai.md`, `CONTRIBUTING.ai.md` and
-`docs/*/README.ai.md` first: they are a compact specification. Open source files only as
-needed. In a series of games, copy and adapt the infrastructure from the previous game
-instead of creating a shared library, so each repository reads on its own.
+- [Paddle Grand Master](https://github.com/cpzjunior/paddle-grand-master): Pong-like paddle game with tournaments.
+  Closest for paddles, ball bounces and trajectory prediction.
+- [Air Hockey Pro](https://github.com/cpzjunior/air-hockey-pro): top-down air hockey with a career mode.
+  Closest for free 2D movement and fast collisions.
+- [Crappy Bird](https://github.com/cpzjunior/crappy-bird): endless side-scrolling flight with bombs, a career and a shop.
+  Closest for gravity, scrolling and generated courses.
+
+When a game serves as the base, copy its generic files (menus, saves, localization, scene
+manager, audio renderer, build and release scripts) with shell commands and replace the
+namespace; do not retype them or create a shared library, so each repository reads on its
+own. Then search for leftovers of the old game's name.
 
 ## Workflow
 
-1. Read the game concept and the previous game of the series, if any.
-2. Present a plan: what is reused, what is new, modes, stages, open decisions.
+1. Read the game concept.
+2. Present a short plan: core loop, mechanics, modes, stages, what is reused and the
+   decisions that really need the user. Propose defaults for the rest.
 3. After approval, build in this order, with a task list: scaffold, Core rules and
    tests, controllers and AI, progression, scenes and rendering, texts, audio, icon, docs,
    release script, verification.
@@ -53,12 +60,18 @@ docs/NN-topic/README*.md
 - `Core/` never references MonoGame; dependencies point only into Core.
 - Every public type and member has `/// <summary>` (CS1591 is an error). Comments explain
   why, in English.
-- Fixed 60 Hz step (`IsFixedTimeStep`), capped delta, physics sub-steps where needed.
-- Event bus in Core; scenes subscribe in `Enter` and dispose in `Exit`.
-- Strategy controllers return commands; Core enforces limits.
+- Fixed 60 Hz step (`IsFixedTimeStep`) and capped delta. Use sub-steps when an object can
+  travel farther than a collider's radius in one step, and step-independent formulas such
+  as `v *= exp(-k * dt)`.
+- Event bus in Core; scenes subscribe in `Enter` and dispose in `Exit`. Debounce events
+  that can fire every frame during continuous contact.
+- Strategy controllers (keyboard, mouse, gamepad, AI) return commands; Core enforces the
+  same limits for all.
+- Seed all randomness: saves stay tiny (seed + progress) and tests replay exact situations.
 - Scene state machine with deferred switch; a hand-written composition root in the Game
   class; a 1280x720 virtual screen scaled with letterboxing; color themes.
-- Rules as records changed with `with`; modifiers and stage catalogs as data.
+- Rules as records changed with `with`; modifiers, opponents and stage
+  catalogs as data. A new variant is a new entry, not a new `if`.
 - Settings and progress saved as JSON in the user's application data, sanitized on load;
   a reset-progress option with confirmation.
 - Debug builds: F9 forces a win and F10 a loss through the normal events.
@@ -73,6 +86,8 @@ docs/NN-topic/README*.md
 - A customizable quick mode and a progression mode (tournament or career) where every
   stage changes the rules, the first one really easy; opponents with styles and varied
   lines (several per moment, no immediate repeats; named champions keep fixed lines).
+- Visible and audible feedback for hits, scores, countdowns, charged abilities and
+  warnings before penalties.
 - Synthesized audio only: effects from oscillators and envelopes, original menu music as
   data (scale-restricted melody, nothing above G5, soft timbres, low-pass), guarded by
   tests. No audio files.
@@ -91,6 +106,7 @@ docs/NN-topic/README*.md
   table in a series. Record the balance-simulation results.
 - `CONTRIBUTING` in the same five formats and an MIT `LICENSE`. Credit the original
   concept in every README.
+- Write and finish the English version first, then translate once at the end.
 - Check every local link and anchor.
 
 ## Release
@@ -103,15 +119,16 @@ and `linux-x64`), adds README and LICENSE, removes `.pdb` and XML docs, zips eac
 ## Verification
 
 - `dotnet build` (warnings are errors) and `dotnet test`.
-- Simulations for balance; tests for every enum-derived translation key.
-- Measure text widths with the real fonts; wrap or shorten what overflows.
+- Balance by simulation: weak, medium and strong AI profiles play hundreds of matches per
+  stage; tune by win rate until the first stage is really easy and the last still hard.
+  AI errors grow with speed or difficulty; an AI that never misses is unbeatable.
+- Measure the longest translation with the real fonts; wrap or shorten what overflows.
 - If the environment cannot restore NuGet packages, compile Core and tests against a small
-  xUnit stub and type-check the game against a minimal MonoGame API stub, then say clearly
-  that a real build is still needed.
+  xUnit stub and type-check the game against a minimal MonoGame API stub.
+- Say what was tested and what was not (a real build, a playtest).
 
 ## Lessons learned
 
-- Labels overflow in some languages: measure, shorten, wrap.
 - Random choices inside `Draw` change every frame: pick once and store the key.
 - Long names collide with score digits: use a smaller scale and check the layout.
 - AI ratings used to decide AI-vs-AI matches must not saturate at the top.
