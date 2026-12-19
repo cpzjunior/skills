@@ -1,5 +1,5 @@
-| 🇺🇸 [en](README.md) | 🇪🇸 [es](README.es.md) | 🇮🇹 [it](README.it.md) | 🇧🇷 [pt-BR](README.pt-BR.md) | 🤖 [ai](README.ai.md) |
-|---|---|---|---|---|
+| 🇺🇸 [en](README.md) | 🇧🇷 [pt-BR](README.pt-BR.md) | 🤖 [ai](README.ai.md) |
+|---|---|---|
 
 # Skills
 
@@ -9,10 +9,9 @@ format, so it works with Claude Code and other agents that read `SKILL.md`.
 
 ## Domains
 
-| Domain | Skill | What it does |
-|---|---|---|
-| Game development | [`game-development`](game-development/SKILL.md) | Routes game tasks to the matching skill |
-| | [`create-didactic-monogame`](game-development/create-didactic-monogame/SKILL.md) | Create didactic, fully documented 2D games with MonoGame (C#/.NET) |
+| Domain | What it covers |
+|---|---|
+| [`game-development`](game-development/SKILL.md) | Creating and extending games |
 
 A domain is a router: a short `SKILL.md` with a table that points to the skills in folders
 inside it. The agent reads the router and opens only the skill the task needs, instead of
@@ -30,12 +29,6 @@ cp -r skills/game-development ~/.claude/skills/
 
 If you already have another skill named `game-development`, copy the folder under a
 different name.
-
-## Built with these skills
-
-- [Paddle Grand Master](https://github.com/cpzjunior/paddle-grand-master)
-- [Air Hockey Pro](https://github.com/cpzjunior/air-hockey-pro)
-- [Crappy Bird](https://github.com/cpzjunior/crappy-bird)
 
 ## Contributing and license
 

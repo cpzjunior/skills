@@ -95,16 +95,15 @@ docs/NN-topic/README*.md
 
 ## Documentation
 
-- Every README and doc exists as `README.md` (en), `README.es.md`, `README.it.md`,
-  `README.pt-BR.md` and `README.ai.md` (dense prose for agents), each human version starting
-  with a language bar:
-  `| 🇺🇸 [en](README.md) | 🇪🇸 [es](README.es.md) | 🇮🇹 [it](README.it.md) | 🇧🇷 [pt-BR](README.pt-BR.md) | 🤖 [ai](README.ai.md) |`
-  followed by `|---|---|---|---|---|`.
+- Every README and doc exists as `README.md` (en), `README.pt-BR.md` and `README.ai.md`
+  (dense prose for agents), each human version starting with a language bar:
+  `| 🇺🇸 [en](README.md) | 🇧🇷 [pt-BR](README.pt-BR.md) | 🤖 [ai](README.ai.md) |`
+  followed by `|---|---|---|`.
 - Numbered chapters in `docs/`: architecture, game loop and physics, how-to recipes,
   progression design, audio. Show small code snippets and worked numbers, compare with a
   business application where it helps, and add a "what changed from the previous game"
   table in a series. Record the balance-simulation results.
-- `CONTRIBUTING` in the same five formats and an MIT `LICENSE`. Credit the original
+- `CONTRIBUTING` in the same three formats and an MIT `LICENSE`. Credit the original
   concept in every README.
 - Write and finish the English version first, then translate once at the end.
 - Check every local link and anchor.

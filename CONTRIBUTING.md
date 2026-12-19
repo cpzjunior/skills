@@ -1,5 +1,5 @@
-| 🇺🇸 [en](CONTRIBUTING.md) | 🇪🇸 [es](CONTRIBUTING.es.md) | 🇮🇹 [it](CONTRIBUTING.it.md) | 🇧🇷 [pt-BR](CONTRIBUTING.pt-BR.md) | 🤖 [ai](CONTRIBUTING.ai.md) |
-|---|---|---|---|---|
+| 🇺🇸 [en](CONTRIBUTING.md) | 🇧🇷 [pt-BR](CONTRIBUTING.pt-BR.md) | 🤖 [ai](CONTRIBUTING.ai.md) |
+|---|---|---|
 
 # Contributing
 
@@ -28,7 +28,8 @@ open an issue first.
 * Write for agents: short, direct instructions; explain the reason behind rules; no
   personal paths or machine-specific details.
 * Prefer lessons proven in real projects, and link to them when they are public.
-* Update the README index (in every language) when adding a skill.
+* Update the README (in every language) only when adding or renaming a domain; skills are
+  listed only in their domain's table.
 
 ## Discussions
 

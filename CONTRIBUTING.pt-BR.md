@@ -1,5 +1,5 @@
-| 🇺🇸 [en](CONTRIBUTING.md) | 🇪🇸 [es](CONTRIBUTING.es.md) | 🇮🇹 [it](CONTRIBUTING.it.md) | 🇧🇷 [pt-BR](CONTRIBUTING.pt-BR.md) | 🤖 [ai](CONTRIBUTING.ai.md) |
-|---|---|---|---|---|
+| 🇺🇸 [en](CONTRIBUTING.md) | 🇧🇷 [pt-BR](CONTRIBUTING.pt-BR.md) | 🤖 [ai](CONTRIBUTING.ai.md) |
+|---|---|---|
 
 # Contribuindo
 
@@ -29,7 +29,8 @@ domínio novo, abra uma issue antes.
 * Escreva para agentes: instruções curtas e diretas, com o porquê das regras, sem caminhos
   pessoais nem detalhes de uma máquina específica.
 * Prefira lições comprovadas em projetos reais e coloque o link quando forem públicos.
-* Atualize o índice do README (em todos os idiomas) ao adicionar uma skill.
+* Atualize o README (em todos os idiomas) só ao adicionar ou renomear um domínio; as skills
+  são listadas apenas na tabela do domínio.
 
 ## Discussões
 

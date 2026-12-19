@@ -6,6 +6,6 @@ When editing:
 * Treat a domain as a router: its `SKILL.md` has only frontmatter, one instruction and a table of skills, and its `description` covers the whole domain. Put rules, principles and examples in the skills inside it and register each in the table.
 * Write direct instructions with their reasons; no personal paths, credentials or machine-specific details.
 * Prefer lessons proven in real projects and link public examples.
-* Update the README index in every language (`README.md`, `.es.md`, `.it.md`, `.pt-BR.md`, `.ai.md`) when adding or renaming a skill.
+* Update the README (`README.md`, `README.pt-BR.md`, `README.ai.md`) only when adding or renaming a domain; list skills only in their domain's table.
 
 For a new skill or domain, open an issue first. Contributions are distributed under the CC BY 4.0 license. The maintainer has final editorial authority.
