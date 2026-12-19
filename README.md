@@ -11,6 +11,7 @@ format, so it works with Claude Code and other agents that read `SKILL.md`.
 
 | Domain | What it covers |
 |---|---|
+| [`business`](business/SKILL.md) | Everything related to business, strategy and decision-making |
 | [`game-development`](game-development/SKILL.md) | Everything related to game development |
 
 A domain is a router: a short `SKILL.md` with a table that points to the skills in folders

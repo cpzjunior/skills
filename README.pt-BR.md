@@ -11,6 +11,7 @@ então funciona no Claude Code e em outros agentes que leem `SKILL.md`.
 
 | Domínio | O que cobre |
 |---|---|
+| [`business`](business/SKILL.md) | Tudo relacionado a negócios, estratégia e tomada de decisão |
 | [`game-development`](game-development/SKILL.md) | Tudo relacionado a desenvolvimento de jogos |
 
 Um domínio é um roteador: um `SKILL.md` curto com uma tabela que aponta para as skills em
