@@ -14,12 +14,12 @@ follow from top to bottom.
 Optional references. If one is close to the new game, read only that one, starting with
 its `README.ai.md`; open chapters and source files only as needed.
 
-- [Paddle Grand Master](https://github.com/cpzjunior/paddle-grand-master): Pong-like paddle game with tournaments.
-  Closest for paddles, ball bounces and trajectory prediction.
 - [Air Hockey Pro](https://github.com/cpzjunior/air-hockey-pro): top-down air hockey with a career mode.
   Closest for free 2D movement and fast collisions.
 - [Crappy Bird](https://github.com/cpzjunior/crappy-bird): endless side-scrolling flight with bombs, a career and a shop.
   Closest for gravity, scrolling and generated courses.
+- [Paddle Grand Master](https://github.com/cpzjunior/paddle-grand-master): Pong-like paddle game with tournaments.
+  Closest for paddles, ball bounces and trajectory prediction.
 
 When a game serves as the base, copy its generic files (menus, saves, localization, scene
 manager, audio renderer, build and release scripts) with shell commands and replace the
@@ -76,7 +76,9 @@ docs/NN-topic/README*.md
   a reset-progress option with confirmation.
 - Debug builds: F9 forces a win and F10 a loss through the normal events.
 
-## Features a game of the series has
+## Optional features
+
+None is mandatory. Propose in the plan only the ones that fit the game.
 
 - A language screen on first run; options for language, master/music/effects volume,
   controls (keyboard, mouse, gamepad, interchangeable), fullscreen, theme, player color and
@@ -101,8 +103,8 @@ docs/NN-topic/README*.md
   followed by `|---|---|---|`.
 - Numbered chapters in `docs/`: architecture, game loop and physics, how-to recipes,
   progression design, audio. Show small code snippets and worked numbers, compare with a
-  business application where it helps, and add a "what changed from the previous game"
-  table in a series. Record the balance-simulation results.
+  business application where it helps. Record the balance-simulation results.
+- Each game is independent: its docs never mention or compare it with other games built with this skill.
 - `CONTRIBUTING` in the same three formats and an MIT `LICENSE`. Credit the original
   concept in every README.
 - Write and finish the English version first, then translate once at the end.
