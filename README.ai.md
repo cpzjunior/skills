@@ -6,6 +6,7 @@ This repository is a collection of agent skills organized by domain, in the open
 
 ## Domains
 
+* `ai-agents` (`ai-agents/SKILL.md`): everything related to building, coordinating, communicating between and auditing AI agents.
 * `business` (`business/SKILL.md`): everything related to business, strategy and decision-making.
 * `game-development` (`game-development/SKILL.md`): everything related to game development.
 

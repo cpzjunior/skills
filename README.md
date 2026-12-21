@@ -11,6 +11,7 @@ format, so it works with Claude Code and other agents that read `SKILL.md`.
 
 | Domain | What it covers |
 |---|---|
+| [`ai-agents`](ai-agents/SKILL.md) | Everything related to building, coordinating and auditing AI agents |
 | [`business`](business/SKILL.md) | Everything related to business, strategy and decision-making |
 | [`game-development`](game-development/SKILL.md) | Everything related to game development |
 

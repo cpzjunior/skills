@@ -1,0 +1,60 @@
+{
+  "protocol": "AAP",
+  "version": 1,
+  "ranges": {
+    "intent": [1, 99],
+    "action": [100, 199],
+    "focus": [200, 299],
+    "field": [300, 399],
+    "reason": [400, 499]
+  },
+  "codes": {
+    "1":   {"category": "intent", "name": "REQUEST", "pt-BR": "PEDIDO", "definition": "Asks the receiver to perform the action. The receiver must answer with ACCEPT, REFUSE or ERROR."},
+    "2":   {"category": "intent", "name": "INFORM", "pt-BR": "INFORMA", "definition": "States a fact or result. No action is expected from the receiver."},
+    "3":   {"category": "intent", "name": "ACCEPT", "pt-BR": "ACEITA", "definition": "Commits to perform the request named in reply_to."},
+    "4":   {"category": "intent", "name": "REFUSE", "pt-BR": "RECUSA", "definition": "Declines the request named in reply_to. Requires a reason."},
+    "5":   {"category": "intent", "name": "DONE", "pt-BR": "CONCLUÍDO", "definition": "Reports that the accepted request named in reply_to finished. Carries results when the action produces them."},
+    "6":   {"category": "intent", "name": "FAIL", "pt-BR": "FALHOU", "definition": "Reports that the accepted request named in reply_to could not finish. Requires a reason."},
+    "7":   {"category": "intent", "name": "QUERY", "pt-BR": "CONSULTA", "definition": "Asks for information about the action's target. The receiver answers with INFORM, REFUSE or ERROR."},
+    "8":   {"category": "intent", "name": "CANCEL", "pt-BR": "CANCELA", "definition": "Withdraws the request named in reply_to. Work already done is not undone."},
+    "9":   {"category": "intent", "name": "ERROR", "pt-BR": "ERRO", "definition": "Reports that the message named in reply_to broke the protocol. Requires a reason."},
+
+    "100": {"category": "action", "name": "REVIEW", "pt-BR": "REVISAR", "definition": "Inspect the target and report findings. Changes nothing.", "requires": ["target"]},
+    "101": {"category": "action", "name": "IMPLEMENT", "pt-BR": "IMPLEMENTAR", "definition": "Create or change the target to add the described behavior.", "requires": ["target"]},
+    "102": {"category": "action", "name": "FIX", "pt-BR": "CORRIGIR", "definition": "Change the target to remove a known defect.", "requires": ["target"]},
+    "103": {"category": "action", "name": "TEST", "pt-BR": "TESTAR", "definition": "Run the tests of the target and report the result. Changes nothing.", "requires": ["target"]},
+    "104": {"category": "action", "name": "DEPLOY", "pt-BR": "IMPLANTAR", "definition": "Release the target to its environment.", "requires": ["target"]},
+    "105": {"category": "action", "name": "STOP_DEPLOY", "pt-BR": "PARAR_IMPLANTAÇÃO", "definition": "Block any pending or future deployment of the target until a later APPROVE. Does not roll back what is already deployed.", "requires": ["target"]},
+    "106": {"category": "action", "name": "ROLLBACK", "pt-BR": "REVERTER", "definition": "Return the deployed target to its previous released version.", "requires": ["target"]},
+    "107": {"category": "action", "name": "ANALYZE", "pt-BR": "ANALISAR", "definition": "Study the target and report conclusions with evidence. Changes nothing.", "requires": ["target"]},
+    "108": {"category": "action", "name": "SUMMARIZE", "pt-BR": "RESUMIR", "definition": "Produce a summary of the target. Changes nothing.", "requires": ["target"]},
+    "109": {"category": "action", "name": "SEARCH", "pt-BR": "BUSCAR", "definition": "Find items that match the target, which is a query string. Changes nothing.", "requires": ["target"]},
+    "110": {"category": "action", "name": "APPROVE", "pt-BR": "APROVAR", "definition": "Record approval of the target, lifting a STOP_DEPLOY on it.", "requires": ["target"]},
+    "111": {"category": "action", "name": "ESCALATE_TO_HUMAN", "pt-BR": "ESCALAR_PARA_HUMANO", "definition": "Pause the related work and ask a human to decide.", "requires": []},
+    "112": {"category": "action", "name": "REPORT_STATUS", "pt-BR": "INFORMAR_STATUS", "definition": "Report the current state of the target, or of the receiver when no target is given. Changes nothing.", "requires": []},
+
+    "200": {"category": "focus", "name": "SECURITY", "pt-BR": "SEGURANÇA", "definition": "Vulnerabilities, secrets, permissions and data exposure."},
+    "201": {"category": "focus", "name": "PERFORMANCE", "pt-BR": "DESEMPENHO", "definition": "Speed, memory and resource use."},
+    "202": {"category": "focus", "name": "CORRECTNESS", "pt-BR": "CORREÇÃO", "definition": "Whether the behavior matches the specification."},
+    "203": {"category": "focus", "name": "READABILITY", "pt-BR": "LEGIBILIDADE", "definition": "Clarity, naming and structure for human readers."},
+    "204": {"category": "focus", "name": "COST", "pt-BR": "CUSTO", "definition": "Money, tokens or infrastructure spent."},
+    "205": {"category": "focus", "name": "COMPATIBILITY", "pt-BR": "COMPATIBILIDADE", "definition": "Breaking changes for users, APIs or platforms."},
+
+    "300": {"category": "field", "name": "SEVERITY", "pt-BR": "SEVERIDADE", "definition": "Worst finding: 0 none, 1 low, 2 medium, 3 high, 4 critical.", "min": 0, "max": 4},
+    "301": {"category": "field", "name": "FINDINGS_COUNT", "pt-BR": "QTD_ACHADOS", "definition": "Number of findings reported.", "min": 0},
+    "302": {"category": "field", "name": "FAILED_COUNT", "pt-BR": "QTD_FALHAS", "definition": "Number of failed checks or tests.", "min": 0},
+    "303": {"category": "field", "name": "CONFIDENCE", "pt-BR": "CONFIANÇA", "definition": "Sender's confidence in the result, in percent.", "min": 0, "max": 100},
+
+    "400": {"category": "reason", "name": "UNKNOWN_CODE", "pt-BR": "CÓDIGO_DESCONHECIDO", "definition": "A code is not in this dictionary version."},
+    "401": {"category": "reason", "name": "MISSING_FIELD", "pt-BR": "CAMPO_FALTANDO", "definition": "A required field or parameter is absent."},
+    "402": {"category": "reason", "name": "INVALID_VALUE", "pt-BR": "VALOR_INVÁLIDO", "definition": "A value has the wrong type or is out of range."},
+    "403": {"category": "reason", "name": "NOT_PERMITTED", "pt-BR": "NÃO_PERMITIDO", "definition": "The sender or receiver lacks permission for the action."},
+    "404": {"category": "reason", "name": "NOT_FOUND", "pt-BR": "NÃO_ENCONTRADO", "definition": "The target does not exist or cannot be reached."},
+    "405": {"category": "reason", "name": "OUT_OF_SCOPE", "pt-BR": "FORA_DO_ESCOPO", "definition": "The action is outside the receiver's role."},
+    "406": {"category": "reason", "name": "TIMEOUT", "pt-BR": "TEMPO_ESGOTADO", "definition": "The action did not finish in the allowed time."},
+    "407": {"category": "reason", "name": "NEEDS_HUMAN", "pt-BR": "PRECISA_DE_HUMANO", "definition": "A human must decide before the work continues."},
+    "408": {"category": "reason", "name": "MALFORMED", "pt-BR": "MALFORMADO", "definition": "The message is not valid JSON or not an AAP object."},
+    "409": {"category": "reason", "name": "VERSION_MISMATCH", "pt-BR": "VERSÃO_INCOMPATÍVEL", "definition": "The message uses a dictionary version the receiver does not have."}
+  },
+  "operators": [">=", "<=", "==", "!=", ">", "<"]
+}

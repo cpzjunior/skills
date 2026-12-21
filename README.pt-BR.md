@@ -11,6 +11,7 @@ então funciona no Claude Code e em outros agentes que leem `SKILL.md`.
 
 | Domínio | O que cobre |
 |---|---|
+| [`ai-agents`](ai-agents/SKILL.md) | Tudo relacionado a construir, coordenar e auditar agentes de IA |
 | [`business`](business/SKILL.md) | Tudo relacionado a negócios, estratégia e tomada de decisão |
 | [`game-development`](game-development/SKILL.md) | Tudo relacionado a desenvolvimento de jogos |
 
