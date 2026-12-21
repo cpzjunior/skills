@@ -1,6 +1,6 @@
 ---
 name: create-didactic-monogame
-description: Create or extend a didactic, fully documented 2D game with MonoGame (C#/.NET), where the code and docs are meant to teach. Use when the user wants a MonoGame game with clean testable architecture, multi-language docs and UI, synthesized audio and a release script.
+description: Create or extend a didactic, fully documented 2D game with MonoGame (C#/.NET), where the code and docs are meant to teach. Use when the user wants a MonoGame game with clean testable architecture, multi-language docs and UI, synthesized audio, in-game screenshot and video capture and a release script.
 ---
 
 # Create a didactic MonoGame game
@@ -32,8 +32,8 @@ own. Then search for leftovers of the old game's name.
 2. Present a short plan: core loop, mechanics, modes, stages, what is reused and the
    decisions that really need the user. Propose defaults for the rest.
 3. After approval, build in this order, with a task list: scaffold, Core rules and
-   tests, controllers and AI, progression, scenes and rendering, texts, audio, icon, docs,
-   release script, verification.
+   tests, controllers and AI, progression, scenes and rendering, screenshot and video
+   capture, texts, audio, icon, docs, release script, verification.
 4. Finish with what changed, how it was verified and what still needs a real build and
    playtest.
 
@@ -47,6 +47,7 @@ src/<Game>/
   <Game>.csproj              DesktopGL, GenerateDocumentationFile, <Version>, icon
   Core/                      pure C# (System.Numerics): rules, physics, AI, progression, events
   Scenes/  UI/  Rendering/  Input/  Audio/  Localization/  Settings/
+  Rendering/FrameCapture.cs  screenshot (F2) and video (F3) capture
   Content/Fonts/             OFL TTFs + .spritefont (Latin-1)
   Content/Lang/*.json        en, pt-BR, es, it, de
   GameInfo.cs                title, version, IsDebugBuild
@@ -76,6 +77,40 @@ docs/NN-topic/README*.md
   a reset-progress option with confirmation.
 - Debug builds: F9 forces a win and F10 a loss through the normal events.
 
+## Screenshot and video capture (mandatory)
+
+Every game ships with it, in Debug and Release builds. It reads the virtual screen, so
+captures are always 1280x720, without letterbox bars, whatever the window size.
+
+- **F2** saves a PNG to `Pictures/<Game title>/`. **F3** starts and stops an MP4 to
+  `Videos/<Game title>/`. Names are `screenshot-yyyyMMdd-HHmmss.png` and
+  `video-yyyyMMdd-HHmmss.mp4`, with `-2`, `-3`... for clashes in the same second. Fall back
+  to the home folder when the special folder is empty (some Linux setups).
+- `Rendering/FrameCapture.cs` holds `CaptureFiles` (pure folder and name logic, unit
+  tested), `Screenshot` and `VideoRecorder`. The renderer exposes `CopyFrame(Color[])`
+  (`GetData`) and `SaveFramePng(Stream)` (`SaveAsPng`) on its `RenderTarget2D`; call them
+  after `EndFrame`, when the target is no longer bound. Request the screenshot in `Update`
+  and take it in `Draw`.
+- Video: pipe raw frames to an external `ffmpeg` on the `PATH` instead of writing an encoder.
+  Arguments: `-f rawvideo -pix_fmt rgba -s 1280x720 -r 60 -i - -c:v libx264 -preset veryfast
+  -crf 18 -pix_fmt yuv420p -movflags +faststart`. Reuse one `Color[]` buffer and write it
+  with `MemoryMarshal.AsBytes`; a blocking write slows the game instead of dropping frames.
+  Drain stderr with `BeginErrorReadLine` (an unread pipe can freeze ffmpeg) and keep its
+  last line for `Trace`. Stopping closes stdin, waits up to 10 s and succeeds only with
+  exit code 0. Dispose the recorder first in `UnloadContent`, so closing the game still
+  finishes the file. Set `InactiveSleepTime` to zero while recording, or a background
+  window drops frames and the video plays too fast.
+- `TryStart` returns `Started`, `FfmpegNotFound` (a `Win32Exception` from `Process.Start`)
+  or `Failed`. Capture errors never crash the game.
+- Feedback: a blinking red dot while recording and a 2.5 s message at the bottom of the
+  window (0.5 s fade, theme colors, text shrinks to fit), both drawn on the window after
+  `EndFrame` so they never appear in captures. Messages say only what happened, without
+  file names: keys `capture.screenshotSaved`, `capture.recordingStarted`,
+  `capture.videoSaved`, `capture.ffmpegMissing` and `capture.failed` in every language.
+- The video is silent: MonoGame does not expose the mixed audio. The how-to chapter says so,
+  explains how to install ffmpeg (`winget install Gyan.FFmpeg` on Windows) and points to
+  OBS Studio for trailers with sound.
+
 ## Optional features
 
 None is mandatory. Propose in the plan only the ones that fit the game.
@@ -101,8 +136,8 @@ None is mandatory. Propose in the plan only the ones that fit the game.
   (dense prose for agents), each human version starting with a language bar:
   `| 🇺🇸 [en](README.md) | 🇧🇷 [pt-BR](README.pt-BR.md) | 🤖 [ai](README.ai.md) |`
   followed by `|---|---|---|`.
-- Numbered chapters in `docs/`: architecture, game loop and physics, how-to recipes,
-  progression design, audio. Show small code snippets and worked numbers, compare with a
+- Numbered chapters in `docs/`: architecture, game loop and physics, how-to recipes
+  (including screenshot and video capture), progression design, audio. Show small code snippets and worked numbers, compare with a
   business application where it helps. Record the balance-simulation results.
 - Each game is independent: its docs never mention or compare it with other games built with this skill.
 - `CONTRIBUTING` in the same three formats and an MIT `LICENSE`. Credit the original
@@ -126,7 +161,9 @@ and `linux-x64`), adds README and LICENSE, removes `.pdb` and XML docs, zips eac
 - Measure the longest translation with the real fonts; wrap or shorten what overflows.
 - If the environment cannot restore NuGet packages, compile Core and tests against a small
   xUnit stub and type-check the game against a minimal MonoGame API stub.
-- Say what was tested and what was not (a real build, a playtest).
+- Unit test `CaptureFiles` names and folders. Without a real build, type-check
+  `FrameCapture.cs` against the MonoGame stub and run the recorder with a real ffmpeg.
+- Say what was tested and what was not (a real build, a playtest, F2 and F3 in the game).
 
 ## Lessons learned
 
@@ -137,3 +174,7 @@ and `linux-x64`), adds README and LICENSE, removes `.pdb` and XML docs, zips eac
   a score, never last forever.
 - Rules that prevent stalling (possession limits) also save the game from objects that
   stop where nobody can reach them.
+- After installing ffmpeg, the IDE and terminals keep the old `PATH` until reopened (or
+  after a restart); until then F3 reports that ffmpeg is missing.
+- Stopping the game with the debugger's Stop button kills the process and can leave a
+  broken MP4: stop with F3 or close the window.

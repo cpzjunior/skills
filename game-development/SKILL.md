@@ -9,5 +9,4 @@ Read only the skill that matches the task.
 
 | Task | Skill |
 |---|---|
-| Capture and inspect screenshots of a MonoGame game (layout, text, art) | `capture-screenshots-monogame/SKILL.md` |
 | Create or extend a didactic, documented 2D game with MonoGame (C#/.NET) | `create-didactic-monogame/SKILL.md` |
