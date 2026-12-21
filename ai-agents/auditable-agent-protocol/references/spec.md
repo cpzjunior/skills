@@ -96,6 +96,33 @@ Reply:
 {"v":1,"m":"m3","r":"m1","i":5,"a":100,"p":{"o":"auth.py","q":{"300":3,"301":2},"e":["auth.py:42","auth.py:88"]}}
 ```
 
+## Example: handshake (hello world)
+
+To check that another agent is reachable, ask for its status and wait for an INFORM that
+answers it. Files: `examples/handshake-query.json`, `examples/handshake-reply.json`.
+
+```json
+{"v":1,"m":"m1","s":"agent-a","d":"agent-b","i":7,"a":112}
+{"v":1,"m":"m2","s":"agent-b","d":"agent-a","r":"m1","i":2,"a":112}
+```
+
+```
+[m1] agent-a → agent-b (dictionary v1)
+QUERY (7) · REPORT_STATUS (112)
+
+[m2] agent-b → agent-a (dictionary v1)
+INFORM (2) · REPORT_STATUS (112)
+  reply to: m1
+```
+
+The traditional "Hello, world!" has no code, so it travels as a `note`
+(`examples/hello-world.json`). The message stays valid, and the note is flagged for review
+like any free text:
+
+```json
+{"v":1,"m":"m2","s":"agent-b","d":"agent-a","r":"m1","i":2,"a":112,"x":"Hello, world!"}
+```
+
 ## Versioning
 
 - Codes are never reused or redefined. A changed meaning gets a new code.

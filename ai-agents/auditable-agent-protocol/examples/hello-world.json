@@ -1,0 +1,1 @@
+{"id": "m2", "from": "agent-b", "to": "agent-a", "reply_to": "m1", "intent": "INFORM", "action": "REPORT_STATUS", "note": "Hello, world!"}

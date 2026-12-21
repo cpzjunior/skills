@@ -1,0 +1,1 @@
+{"id": "m1", "from": "agent-a", "to": "agent-b", "intent": "QUERY", "action": "REPORT_STATUS"}

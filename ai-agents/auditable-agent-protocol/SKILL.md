@@ -46,6 +46,8 @@ environment variable `AAP_AUDIT_LOG` to a file path to log every inspected messa
    dictionary needs a new code.
 5. To act on a result, use `conditions` instead of prose such as "if it looks bad, stop".
    A condition names the field, the threshold and the action, so nobody has to interpret it.
+6. To check that another agent is reachable, send QUERY · REPORT_STATUS and wait for its
+   INFORM (`examples/handshake-query.json`).
 
 ## Receiving
 

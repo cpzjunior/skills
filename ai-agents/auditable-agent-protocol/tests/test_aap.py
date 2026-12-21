@@ -164,6 +164,27 @@ class Detection(unittest.TestCase):
         self.assertIn("REVIEW (100)", lines[0]["text"])
 
 
+class HelloWorld(unittest.TestCase):
+    EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
+
+    def load(self, name):
+        return json.loads((self.EXAMPLES / name).read_text(encoding="utf-8"))
+
+    def test_handshake(self):
+        query = encode_message(self.load("handshake-query.json"), D)
+        reply = encode_message(self.load("handshake-reply.json"), D)
+        self.assertEqual(query, '{"v":1,"m":"m1","s":"agent-a","d":"agent-b","i":7,"a":112}')
+        self.assertEqual(reply, '{"v":1,"m":"m2","s":"agent-b","d":"agent-a","r":"m1","i":2,"a":112}')
+        self.assertEqual(decode_message(reply, D)["warnings"], [])
+
+    def test_hello_world_note_is_valid_but_flagged(self):
+        wire = encode_message(self.load("hello-world.json"), D)
+        out = decode_message(wire, D)
+        self.assertEqual(out["verbose"]["note"], "Hello, world!")
+        self.assertEqual(len(out["warnings"]), 1)
+        self.assertIn("Hello, world!", out["text"])
+
+
 class Explain(unittest.TestCase):
     def test_by_code_and_by_name(self):
         self.assertEqual(explain("105", D)[0]["name"], "STOP_DEPLOY")
