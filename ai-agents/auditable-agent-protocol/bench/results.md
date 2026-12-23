@@ -74,6 +74,23 @@ the verbose messages. Same model for all four. Data in `interpretation/`.
    implicit scope ("presumably it accepts all of c7"). None of these led to a misreading
    here, but they are where a less careful reader would err.
 
+## Against the guiding principle
+
+AAP aims to be practical and performant for agents, and auditable and safe for humans (an
+auditable neuralese). Read against both halves:
+
+| Format | Practical and performant for agents | Auditable and safe for humans |
+|---|---|---|
+| Prose | No reference cost. No misreadings here, but scope stays implicit (6 messages left the reader guessing what an acceptance covered). Size is the baseline. | Readable as is. Nothing is machine-checkable: a private code or a buried instruction needs a person to spot it. |
+| Controlled vocabulary | Smallest form in both sets (64% and 107% of prose). About 1,000 tokens of glossary per reader. No misreadings. | Readable without a decoder. It has no validator, canonical form or audit log yet, so a malformed or invented word is not caught. |
+| AAP | Smaller than prose only on short operational messages (73%). On the real design task it was larger (113%), and its reader needs about 3,500 tokens of dictionary and spec. No misreadings. | The strongest checks: strict validation, canonical bytes, audit log, decoder in two languages. After this commit, duplicate keys and encoded free text are caught as well. People still need the decoder to read the wire form. |
+
+Neither half favours numeric codes. In this run, the auditability came from the closed
+dictionary, validation and logging, which a word-based form could keep. The size came from
+paths and notes, which no format compresses. The measured cost of the numbers is
+readability without the decoder, and about 2,500 more tokens of reference per reader than
+the glossary.
+
 ## Limits
 
 - Tokens are estimates, not tokenizer counts.
