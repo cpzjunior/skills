@@ -28,7 +28,8 @@ base text when needed.
 4. If instructions already exist, follow "Fix existing instructions". When the target is a
    file you can read, use its contents; otherwise ask for the text unless it is in the
    conversation.
-5. Run the checks in "Verify", then follow "Apply".
+5. Follow "Check other layers and agents" and "Enforce permissions".
+6. Run the checks in "Verify", then follow "Apply".
 
 | Item | Default | Alternatives |
 |---|---|---|
@@ -143,6 +144,7 @@ orders for the current conversation.
 - The user's choices appear exactly as given.
 - The protections for negations, numbers, errors and security warnings are still there,
   because extreme concision tends to cut them.
+- Every conflict with another layer or agent was shown, not silently resolved.
 - There are at most about 15 rules. If there are more, suggest cuts.
 
 ## Locate the instructions
@@ -166,6 +168,27 @@ or tell the user which file is hiding the one they expected.
 If an environment variable can move the folder (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`), check it
 before assuming the default path.
 
+## Check other layers and agents
+
+Agents add up every instruction file they load (company, global, project, personal), so a
+rule in one layer can cancel a rule in another. Read every layer the target agent loads for
+the chosen scope, as listed in the reference. Also read the instruction files of the other
+agents in the table that exist on the same machine or project, because users who switch
+agents expect the same behavior.
+
+For each conflict, show both excerpts with their paths and ask which one wins. Do not fix
+another layer or another agent's file on your own: the user may have put it there on purpose,
+and a company file is not theirs to change.
+
+## Enforce permissions
+
+For each action the user chose under "Ask permission to", offer the matching setting from
+"Enforcing permissions" in the reference, because the text rule is a request and the setting
+is a guarantee. Translate the action into concrete commands, such as `git push` for push or
+`git checkout -b` and `git switch -c` for branches. If the agent has no such setting, or the
+action has no command to match, say so instead of inventing one. A settings change follows
+"Apply" like any other file, with its own diff and approval.
+
 ## Apply
 
 When the target is a file you can write:
@@ -175,7 +198,11 @@ When the target is a file you can write:
    build commands or project notes, and place the generated text in one block.
 3. Show the full path, the scope and the diff. Wait for the user's approval.
 4. Save a copy of the old file next to it with a `.bak` suffix, then write.
-5. Read the file back to confirm the change, and say that it applies to new sessions.
+5. Read the file back to confirm the change.
+6. Tell the user how to test it, with an example drawn from the rules they chose: "Instructions
+   applied. To test, start a new session and ask the agent which instructions it follows, or
+   ask for a change across three files and check that it asks for a plan first." Say that the
+   current session keeps the old instructions.
 
 A shared project file enters git and reaches the whole team: say so before writing, and never
 commit it unless the user asks. A personal project file must be in `.gitignore`; add it if it
