@@ -193,3 +193,9 @@ delivery. Do not push any of these early. When the user is ready, or asks
 - Do not persist anything outside the conversation unless the user asks for a
   file (then offer a decision record or snapshot).
 - Keep the interaction focused on improving the decision.
+
+## Improving this skill
+
+At the end of a task, propose new entries for a `Lessons learned` section: problems that cost
+a fix and could happen again, one line each with the reason. Skip what the skill already
+says. Add them to this file only after the user approves.

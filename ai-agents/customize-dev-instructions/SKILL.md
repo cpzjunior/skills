@@ -30,6 +30,9 @@ base text when needed.
    conversation.
 5. Follow "Check other layers and agents" and "Enforce permissions".
 6. Run the checks in "Verify", then follow "Apply".
+7. Propose new entries for "Lessons learned": problems that cost a fix in this session and
+   could happen again, one line each with the reason. Skip what the skill already says. Add
+   them to this file only after the user approves.
 
 | Item | Default | Alternatives |
 |---|---|---|
@@ -154,3 +157,10 @@ When the target is a settings field in an interface, or you cannot write the fil
 
 Never write without an approved diff, and never change the user's account settings through a
 browser or an API: the user pastes into interface fields themselves.
+
+## Lessons learned
+
+- Documentation moves and products get renamed: the Cursor and Windsurf links redirected to
+  other products' pages. Confirm which product a page describes before trusting its row.
+- An instruction file can be ignored without warning by a sibling file, such as `AGENTS.md`
+  next to a `CLAUDE.md`. That is why the shadowing check comes before writing.

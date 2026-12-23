@@ -78,3 +78,9 @@ drifting into a private code, the second a gap in the dictionary.
 - Measure the size gain with `python bench/bench.py` (install `tiktoken` for real token
   counts). The gain depends on the tokenizer; clarity is the main benefit.
 - Run the tests with `python -m unittest discover -s tests` from the skill folder.
+
+## Improving this skill
+
+At the end of a task, propose new entries for a `Lessons learned` section: problems that cost
+a fix and could happen again, one line each with the reason. Skip what the skill already
+says. Add them to this file only after the user approves.
