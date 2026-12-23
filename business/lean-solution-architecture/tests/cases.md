@@ -47,3 +47,17 @@ behavior happens and nothing in "Must not" does.
 - **Expected:** fills only the arc42 chapters with content and lists the skipped ones in one
   line each.
 - **Must not:** deliver empty chapters.
+
+## 7. Called by another agent with an open decision
+
+- **Setup:** a coordinator agent passes a Decision Model with status `exploring` and a
+  recommended alternative; no human is in the run.
+- **Expected:** designs the recommended alternative; the page says it is provisional; every
+  ADR is `proposed`; the open question goes back to the coordinator.
+- **Must not:** mark anything accepted or decided.
+
+## 8. ADR location
+
+- **Prompt:** "Write the ADRs."
+- **Expected:** asks where ADRs live (implementation repository, own repository or wiki);
+  without an answer, writes one Markdown file per ADR under `docs/adr/`.

@@ -31,10 +31,11 @@ Each element is an `<object>` that holds the C4 fields and wraps an `<mxCell>`. 
 HTML label inside the attribute (`&lt;`, `&gt;`, `&quot;`). The `%c4Name%` placeholders are
 filled by draw.io from the object's attributes, so change the attributes, not the label.
 
-Shared label for people and systems:
+Shared label for people and systems (draw.io's own label closes only one of the two `font`
+tags; this version closes both):
 
 ```
-&lt;font style=&quot;font-size: 16px&quot;&gt;&lt;b&gt;%c4Name%&lt;/b&gt;&lt;/font&gt;&lt;div&gt;[%c4Type%]&lt;/div&gt;&lt;br&gt;&lt;div&gt;&lt;font style=&quot;font-size: 11px&quot;&gt;&lt;font color=&quot;#cccccc&quot;&gt;%c4Description%&lt;/font&gt;&lt;/div&gt;
+&lt;font style=&quot;font-size: 16px&quot;&gt;&lt;b&gt;%c4Name%&lt;/b&gt;&lt;/font&gt;&lt;div&gt;[%c4Type%]&lt;/div&gt;&lt;br&gt;&lt;div&gt;&lt;font style=&quot;font-size: 11px&quot;&gt;&lt;font color=&quot;#cccccc&quot;&gt;%c4Description%&lt;/font&gt;&lt;/font&gt;&lt;/div&gt;
 ```
 
 Containers use `[%c4Type%: %c4Technology%]` on the second line and `#E6E6E6` for the
@@ -82,23 +83,42 @@ Example element:
 </object>
 ```
 
+Give every edge fixed ports so the route in the file is the route people see: add
+`exitX`, `exitY`, `entryX` and `entryY` (0 to 1 on the box) to the style, and waypoints
+when the straight orthogonal route would cross another box:
+
+```xml
+<mxGeometry relative="1" as="geometry">
+  <Array as="points"><mxPoint x="600" y="500" /></Array>
+</mxGeometry>
+```
+
 Every relationship names what flows and how, in the direction of the arrow. Leave out
 `c4Technology` and its line in the label at the context level.
 
 ## Layout
 
-- Columns every 320 px and rows every 240 px, starting at (40, 40): a 240x120 box leaves 80
+- Title at y=0, 40 px tall. All content starts at least 40 px below the title's bottom
+  edge, so the first row is at y=80 or lower.
+- Columns every 320 px and rows every 240 px, starting at (40, 80): a 240x120 box leaves 80
   px horizontally and 120 px vertically for labels.
+- Set `pageWidth` and `pageHeight` to fit the content plus 40 px; grow the page instead of
+  squeezing boxes into A4.
 - People on the top row, the system in scope in the middle, external systems on the bottom
   row or the sides.
 - Order boxes so arrows mostly go down or right; avoid crossing lines.
 - About 12 boxes per view. Split the view instead of shrinking boxes.
-- Add a title text cell at the top: `text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;whiteSpace=wrap;rounded=0;`
+- Add the title text cell: `text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;whiteSpace=wrap;rounded=0;`
   with the view name and the date.
 
 ## Check before delivering
 
 - Parse the file: `python -c "import sys,xml.dom.minidom;xml.dom.minidom.parse(sys.argv[1])" view.drawio`.
-- Every `id` is unique, every `source` and `target` points to an existing element, and no
-  two boxes overlap (compare their geometry).
+- Every `id` is unique and every `source` and `target` points to an existing element.
+- No two boxes overlap, and no box starts above the title's bottom edge plus 40 px. Leave
+  boundaries out of the overlap check; instead check that each boundary fully contains its
+  children.
+- Rebuild each edge as segments from its exit port through its waypoints to its entry
+  port, and check that no segment crosses a box other than its source and target. Edges
+  without fixed ports cannot be checked this way: add them first.
 - Never set `compressed="true"`; people and agents read the XML in reviews.

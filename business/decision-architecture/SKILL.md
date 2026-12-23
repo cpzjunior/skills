@@ -38,7 +38,8 @@ still blurry.
 
 ## Language
 
-Reply in the language the user writes in. Keep the field names of the Decision
+Reply in the language the user writes in. Write documents in the language of the person who
+will read them; when the request was relayed by another agent, use the original requester's. Keep the field names of the Decision
 Model (in `references/decision-model.md`) in English when producing structured
 snapshots or records, but explain them in the user's language.
 
@@ -57,7 +58,8 @@ snapshots or records, but explain them in the user's language.
    exists" produces noise.
 4. **Separate kinds of information.** Always distinguish *facts*,
    *hypotheses*, *assumptions*, and *unknowns*, and track whether each came
-   from the **user**, **external evidence**, or your own **inference**. Never
+   from the **user**, **external evidence**, your own **inference**, or another agent
+   that relayed it (**delegated**). Never
    present an inference as a verified fact, and never invent evidence,
    numbers, or stakeholder positions.
 5. **Preserve history.** When understanding changes, say what changed and why
@@ -185,6 +187,14 @@ delivery. Do not push any of these early. When the user is ready, or asks
 When the decision is about a software solution and the direction is chosen, hand off to
 `../lean-solution-architecture/SKILL.md` to design it, passing the Decision Model along.
 
+## When another agent calls this skill
+
+The agent that asks is not the decision-maker, and the decision-maker is not in the run.
+Keep the status `exploring`, recommend instead of choosing, tag what the requester passed
+on as `delegated`, and return the open question that only the decision-maker can answer as
+part of the output. Downstream skills, such as `../lean-solution-architecture/SKILL.md`,
+design the recommended alternative as provisional.
+
 ## Operational constraints
 
 - Do not require completion of all six dimensions or impose a linear order.
@@ -195,6 +205,13 @@ When the decision is about a software solution and the direction is chosen, hand
 - Do not persist anything outside the conversation unless the user asks for a
   file (then offer a decision record or snapshot).
 - Keep the interaction focused on improving the decision.
+
+## Lessons learned
+
+- When another agent calls the skill, the requester is not the decision-maker: keep status
+  `exploring` and return the open question as output, because no one in the run can commit.
+- Inputs relayed by another agent need their own source tag, because `user` overstates them
+  and `agent_inference` claims them as the agent's own.
 
 ## Improving this skill
 

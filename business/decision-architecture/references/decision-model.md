@@ -49,6 +49,8 @@ Every meaningful piece of information gets a classification and a source.
   - `user`: stated by the user
   - `external_evidence`: documents, data, or research
   - `agent_inference`: your own reasoning
+  - `delegated`: passed on by another agent on someone's behalf; check it like an
+    assumption until the original source confirms it
   - `unspecified`
 - **Confidence** (optional, 0 to 1 or low/medium/high): use only when there is
   a basis for it. Avoid false precision.
@@ -65,7 +67,7 @@ Record a meaningful change, not every turn. Types:
 `alternative_selected`, `status_changed`, `reviewed`.
 
 Each event carries: type, affected element, description, rationale (when
-known), source (`user`, `external_evidence`, `agent_inference`), and a time
+known), source (`user`, `external_evidence`, `agent_inference`, `delegated`), and a time
 reference. Skip trivial rewording and analysis that did not change the model.
 
 ## Snapshot template
@@ -85,6 +87,29 @@ Key uncertainties:<critical assumptions and open risks>
 Consequences:     <main trade-offs, reversibility>
 Open questions:   <what is still unknown and why it matters>
 Recent changes:   <last meaningful events>
+```
+
+## Model file template
+
+Use when the user or a calling agent asks for the whole model in a file. Its size follows
+the input: each section holds only what the conversation established, and grows only when
+there is new content for it. Do not pad a section to match the others; write "not
+explored" in one line instead.
+
+```
+# Decision Model: <name>
+Status: <status>   Revision: <n>   Updated: <date>
+
+## Summary            <two or three sentences>
+## Domain and scope
+## Context            <situation, stakeholders, constraints>
+## Objectives         <ordered, with success criteria>
+## Evidence           <table: statement | classification | source | confidence>
+## Alternatives       <name, status, one line each; comparison table if made>
+## Risks and uncertainties
+## Consequences
+## Open questions     <who can answer each>
+## History            <events, newest first>
 ```
 
 ## Decision record template
