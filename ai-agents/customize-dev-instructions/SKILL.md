@@ -1,15 +1,16 @@
 ---
 name: customize-dev-instructions
 description: >
-  Create, review or fix a developer's personal instructions for an AI agent (the
-  instructions field in Claude's settings or its equivalent in other agents) through a short
-  interview with ready defaults. Use when a developer wants to set up or customize how the
-  agent answers and codes, or asks to improve instructions they already have.
+  Create, review or fix a developer's personal instructions for an AI agent (CLAUDE.md,
+  AGENTS.md, GEMINI.md, rules files or the instructions field in an app's settings) through a
+  short interview with ready defaults, then find where that agent reads them and apply the
+  change after the user approves the diff. Use when a developer wants to set up or customize
+  how the agent answers and codes, or asks to improve instructions they already have.
 ---
 
 # Customize dev instructions
 
-Produce a short, unambiguous text, ready to paste into the agent's personal instructions.
+Produce a short, unambiguous text and put it where the agent actually reads it.
 The base text is fixed and only four parts vary, because developers finish a short
 interview and models follow a short text more reliably.
 
@@ -18,14 +19,16 @@ base text when needed.
 
 ## Workflow
 
-1. Show the defaults below, filled in with any preference the user already stated, and ask:
+1. Find the target in "Locate the instructions" and read what is already there.
+2. Show the defaults below, filled in with any preference the user already stated, and ask:
    use them as they are, or answer the questions?
-2. If the user accepts, generate the text. Otherwise ask about all four items at once, with
+3. If the user accepts, generate the text. Otherwise ask about all four items at once, with
    selectable options when a tool offers them. An unanswered question keeps the value shown
    in step 1.
-3. If the user already has instructions, ask for the text unless it is in the conversation,
-   then follow "Fix existing instructions".
-4. Run the checks in "Verify", then deliver.
+4. If instructions already exist, follow "Fix existing instructions". When the target is a
+   file you can read, use its contents; otherwise ask for the text unless it is in the
+   conversation.
+5. Run the checks in "Verify", then follow "Apply".
 
 | Item | Default | Alternatives |
 |---|---|---|
@@ -142,13 +145,48 @@ orders for the current conversation.
   because extreme concision tends to cut them.
 - There are at most about 15 rules. If there are more, suggest cuts.
 
-## Deliver
+## Locate the instructions
+
+Users often do not know which file or field their agent reads, and a text saved in the wrong
+place changes nothing. Before writing, settle three things:
+
+1. **Agent:** the one the user wants to customize, which may differ from the one running this
+   skill. Ask if it is not clear.
+2. **Scope:** all projects (global), one project for the whole team (shared in git), or one
+   project for the user only (personal). Default to global, because style and permission
+   rules are personal.
+3. **Path:** look it up in [references/locations.md](references/locations.md), then confirm it
+   in the linked documentation, because paths change between versions.
+
+Then check what can silently override the target, as listed in the table's shadowing column.
+For example, Claude Code ignores `AGENTS.md` when a `CLAUDE.md` exists, and Codex ignores
+`AGENTS.md` when a non-empty `AGENTS.override.md` sits next to it. Write to the file that wins,
+or tell the user which file is hiding the one they expected.
+
+If an environment variable can move the folder (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`), check it
+before assuming the default path.
+
+## Apply
+
+When the target is a file you can write:
+
+1. Read the current file. If it does not exist, the change creates it.
+2. Merge instead of replacing: keep sections that are not about answering and coding, such as
+   build commands or project notes, and place the generated text in one block.
+3. Show the full path, the scope and the diff. Wait for the user's approval.
+4. Save a copy of the old file next to it with a `.bak` suffix, then write.
+5. Read the file back to confirm the change, and say that it applies to new sessions.
+
+A shared project file enters git and reaches the whole team: say so before writing, and never
+commit it unless the user asks. A personal project file must be in `.gitignore`; add it if it
+is not.
+
+When the target is a settings field in an interface, or you cannot write the file:
 
 1. The final text in a single code block.
 2. If there were previous instructions, a short list of what changed and why.
-3. Where to paste it: in Claude, Settings, the instructions field; in another agent, its
-   equivalent. Warn that pasting over the field erases the current text and that the change
-   applies to new conversations. If the user has instructions they have not shown yet, offer
-   to merge both texts.
+3. The exact menu path or file path from the table. Warn that pasting over the field erases
+   the current text and that the change applies to new conversations.
 
-Do not change the user's settings yourself.
+Never write without an approved diff, and never change the user's account settings through a
+browser or an API: the user pastes into interface fields themselves.
