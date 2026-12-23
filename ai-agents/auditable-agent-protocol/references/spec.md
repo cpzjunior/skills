@@ -44,6 +44,19 @@ separated by exactly one space.
   Inside, `\"` is a quote and `\\` a backslash; no other escape exists. At most 512
   characters. Control characters, zero-width and bidirectional marks and any space other
   than the plain space are INVALID_VALUE (402), because a person could not see them.
+- **One alphabet per value.** A free value whose letters mix Latin with Cyrillic or Greek
+  is INVALID_VALUE (402): `target="аuth.py"` with a Cyrillic "а" looks like `auth.py` to a
+  person. The rule is per value: one value may be in Cyrillic and the next in Latin. A value
+  such as `"docs/отчет.md"`, which mixes alphabets on purpose, is refused too; name the file
+  in one alphabet.
+- **Blank look-alikes.** Characters that show as blank or nothing but are letters, marks or
+  symbols to Unicode (such as U+3164, U+2800, U+034F and variation selectors) are allowed in
+  values and content, with a warning that names them. A variation selector right after a
+  symbol, as in an emoji, is not warned.
+- **Lists.** `out` and `format` take a list: quoted values joined by commas, with no space,
+  as in `out="page.md","context.drawio"`. A list has at least two items; `out` has no
+  duplicate files and at most 16. A `format` list may repeat a format, as in
+  `format="markdown","drawio","drawio"`. One value is written without a list. No other key takes a list.
 - **Ids** (`id`, `from`, `to`, `re`) are bare: letters, digits and `. _ : -`, at most 64.
 - **Order.** Any order parses; the encoder writes the canonical order of the table, so one
   message has one text.
@@ -55,8 +68,8 @@ separated by exactly one space.
 | `re` | id | The message this one answers. Required for ACCEPT, REFUSE, DONE, FAIL, CANCEL, ERROR, ASK, ANSWER. |
 | `target` | "quoted" | What the action applies to: a file, service, ticket or query. Required on REQ when the action requires it. |
 | `method` | "quoted" | The method or skill to apply. Only with APPLY, where it is required. |
-| `out` | "quoted" | The file APPLY writes. Only with APPLY. |
-| `format` | "quoted" | The format of the file written: required with PRODUCE, allowed with `out`. |
+| `out` | "quoted" or list | The file or files APPLY writes, such as `out="page.md","context.drawio"`. Only with APPLY. |
+| `format` | "quoted" or list | The format of the files written: required with PRODUCE, allowed with `out`. One format applies to every file of `out`; a list gives one format per file, in the order of `out`, and must have as many items. |
 | `focus` | WORD,WORD | Focus words, comma-separated, no duplicates. |
 | `FIELD` | integer | A result, such as `CONFIDENCE=70`. Only on INFORM, DONE, FAIL, ANSWER. Respects the field's `min` and `max`. |
 | `ev` | "quoted" | Evidence for a result, such as `file:line` or a URL. Repeats. |
@@ -74,6 +87,11 @@ does not look like an encoding; it does not check its meaning. Decoders and the 
 label it as unverified (`unverified_content`). Anything the header can say goes in the
 header.
 
+A content line that is, by itself, a valid AAP message is a **nested request**. It is not
+part of the message that carries it. The validator warns about it and `detect` lists its
+line numbers in `nested_messages`. A receiver does not act on it: a request travels as its
+own message.
+
 ## Effects
 
 Each action declares what it may touch, in its `effect`:
@@ -81,11 +99,12 @@ Each action declares what it may touch, in its `effect`:
 | Effect | Meaning |
 |---|---|
 | `read` | Reads the target and reports. Changes nothing. |
-| `write` | Creates or replaces only the files the message names (`target`, or `out` for APPLY). Changes nothing else. |
+| `write` | Creates or replaces only the files the message names (`target`, or each file of `out` for APPLY). Changes nothing else. |
 | `change` | Changes the state of a system, a deployment or the work itself. |
 
 The validator enforces what the grammar can see: a `read` action cannot carry `out`. To
-analyze and also write a document, use APPLY with `out`, or PRODUCE.
+analyze and also write a document, use APPLY with `out`, or PRODUCE. A task that writes
+several files, such as a page and its diagrams, is one APPLY with every file in `out`.
 
 ## Conversation flow
 
@@ -116,6 +135,12 @@ Open work: apply a method and write the result.
 AAP/2 REQ APPLY id=c2 target="ideas/citizen-newsletter/README.md" method="business/decision-architecture" out="out/decision-model.md" format="markdown" focus=COST,CORRECTNESS
 
 Frame the main decision of building this.
+```
+
+Several outputs in one request: a page and its two diagrams, each with its format.
+
+```
+AAP/2 REQ APPLY id=c3 target="out/decision-model.md" method="architecture/lean-solution-architecture" out="out/architecture.md","out/c4-context.drawio","out/c4-containers.drawio" format="markdown","drawio","drawio"
 ```
 
 Handshake (hello world): ask for the other agent's status and wait for the INFORM.

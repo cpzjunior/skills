@@ -76,9 +76,19 @@ def render_text(verbose, dictionary, lang="en"):
         head += " · " + n("action", verbose["action"])
     lines = [" ".join(header), head]
     p = verbose.get("params", {})
-    for key in ("target", "method", "out", "format"):
+    outs, formats = p.get("out"), p.get("format")
+    for key in ("target", "method"):
         if key in p:
             lines.append(f"  {t[key]}: {p[key]}")
+    if isinstance(outs, list):
+        lines.append(f"  {t['out']}:")
+        for n_, item in enumerate(outs):
+            fmt = formats[n_] if isinstance(formats, list) else formats
+            lines.append(f"    - {item}" + (f" ({t['format']}: {fmt})" if fmt else ""))
+    else:
+        for key in ("out", "format"):
+            if key in p:
+                lines.append(f"  {t[key]}: {p[key]}")
     if "focus" in p:
         lines.append(f"  {t['focus']}: " + ", ".join(n("focus", f) for f in p["focus"]))
     if "results" in p:

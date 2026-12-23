@@ -221,6 +221,8 @@ MAX_CONTENT = 2000
 ID_KEYS = {"id": "id", "from": "from", "to": "to", "re": "reply_to"}
 QUOTED_PARAMS = {"target": "target", "method": "method", "out": "out", "format": "format"}
 REPEATABLE = {"ev", "if"}
+LIST_PARAMS = ("out", "format")  # a list of quoted values: out="a.md","b.drawio"
+MAX_OUT = 16
 PARAM_ORDER = ("target", "method", "out", "format", "focus", "results", "evidence")
 TEXT_KEYS = ("version", "id", "from", "to", "reply_to", "intent", "action", "params",
              "conditions", "reason", "content")
@@ -241,6 +243,27 @@ def bad_characters(text, allow_newline=False):
 
 def _issue(d, reason, path, message):
     return {"reason": d.by_name["reason"][reason], "path": path, "message": message}
+
+
+def _read_quoted(line, i, key, d, errors):
+    """Reads a quoted value whose opening quote is just before i -> (value, next i, closed)."""
+    buf, n = [], len(line)
+    while i < n:
+        ch = line[i]
+        if ch == "\\":
+            if i + 1 < n and line[i + 1] in '"\\':
+                buf.append(line[i + 1])
+                i += 2
+                continue
+            errors.append(_issue(d, "MALFORMED", key, 'only \\" and \\\\ are escapes'))
+            i += 1
+            continue
+        if ch == '"':
+            return "".join(buf), i + 1, True
+        buf.append(ch)
+        i += 1
+    errors.append(_issue(d, "MALFORMED", key, "quoted value is not closed"))
+    return "".join(buf), i, False
 
 
 def _split_header(line, d, errors):
@@ -278,7 +301,11 @@ def _split_header(line, d, errors):
                     i += 1
                 if not closed:
                     errors.append(_issue(d, "MALFORMED", key, "quoted value is not closed"))
-                tokens.append((key, "".join(buf), True))
+                values = ["".join(buf)]
+                while closed and i + 1 < n and line[i] == "," and line[i + 1] == '"':
+                    value, i, closed = _read_quoted(line, i + 2, key, d, errors)
+                    values.append(value)
+                tokens.append((key, values[0] if len(values) == 1 else values, True))
             else:
                 vstart = i
                 while i < n and line[i] != " ":
@@ -356,6 +383,9 @@ def parse_text(text, dictionary=None):
                 errors.append(_issue(d, "INVALID_VALUE", key, "ids are bare: letters, digits, . _ : - (max 64)"))
             else:
                 verbose[ID_KEYS[key]] = value
+        elif isinstance(value, list) and key not in LIST_PARAMS:
+            errors.append(_issue(d, "MALFORMED", key, f"{key} takes one quoted value; only "
+                                 + " and ".join(f"{k}=" for k in LIST_PARAMS) + " take a list"))
         elif key in QUOTED_PARAMS or key == "ev":
             if not quoted:
                 errors.append(_issue(d, "MALFORMED", key, f"{key} takes a quoted value"))
@@ -428,7 +458,8 @@ def format_text(verbose, dictionary=None):
     p = verbose.get("params", {})
     for key in ("target", "method", "out", "format"):
         if key in p:
-            parts.append(f"{key}={_quote(p[key])}")
+            values = p[key] if isinstance(p[key], list) else [p[key]]
+            parts.append(f"{key}=" + ",".join(_quote(v) for v in values))
     if "focus" in p:
         parts.append("focus=" + ",".join(d.word(d.by_name["focus"][n]) for n in p["focus"]))
     for name, value in sorted(p.get("results", {}).items(), key=lambda kv: d.by_name["field"][kv[0]]):
@@ -465,6 +496,9 @@ def normalize_text_verbose(verbose, dictionary=None):
             if isinstance(value.get("results"), dict):
                 value["results"] = {(d.entry(c)["name"] if (c := d.to_code(k, "field")) is not None else k): v
                                     for k, v in value["results"].items()}
+            for key_ in LIST_PARAMS:
+                if isinstance(value.get(key_), list) and len(value[key_]) == 1:
+                    value[key_] = value[key_][0]
             value = {k: value[k] for k in PARAM_ORDER if k in value} | {k: v for k, v in value.items() if k not in PARAM_ORDER}
         elif key == "conditions" and isinstance(value, list):
             conds = []

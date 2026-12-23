@@ -82,6 +82,28 @@ class WarningTests(unittest.TestCase):
     def test_changed_frame_does_not_warn(self):
         self.assertFalse(warns(sprite([["..", "oo"], ["o.", "oo"]]), "identical"))
 
+    def test_nearly_identical_frame_warns(self):
+        base = ["b" * 10] * 10                      # 100 opaque pixels
+        one_pixel = ["c" + "b" * 9] + ["b" * 10] * 9  # 1% changed
+        found = warns(sprite([base, one_pixel]), "changes only")
+        self.assertEqual(len(found), 1)
+        self.assertIn("idle[1]", found[0])
+        self.assertIn("1.0%", found[0])
+
+    def test_frame_changing_three_percent_or_more_does_not_warn(self):
+        base = ["b" * 10] * 10
+        three = ["ccc" + "b" * 7] + ["b" * 10] * 9   # exactly 3% changed
+        self.assertFalse(warns(sprite([base, three]), "changes only"))
+
+    def test_identical_frame_is_not_also_reported_as_nearly_identical(self):
+        found = warns(sprite([["..", "oo"], ["..", "oo"]]), "idle[1]")
+        self.assertEqual(len(found), 1)
+
+    def test_changed_share_counts_pixels_opaque_in_either_frame(self):
+        self.assertEqual(sprites.changed_share(["o.", ".."], [".o", ".."]), 1.0)
+        self.assertEqual(sprites.changed_share(["oo", ".."], ["oo", ".."]), 0.0)
+        self.assertEqual(sprites.changed_share(["oooo"], ["ooob"]), 0.25)
+
     def test_floating_pixel_warns(self):
         frame = ["o....", ".....", "..ooo", "..ooo"]
         self.assertTrue(warns(sprite([frame]), "detached"))

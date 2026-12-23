@@ -54,7 +54,8 @@ tools still read version 1 JSON messages; `encode --version 1` still writes them
 3. Give every message an `id`, so replies and the audit log can point to it.
 4. Pick the action by its `effect`. A `read` action (REVIEW, ANALYZE, TEST, SUMMARIZE)
    changes nothing. To produce a document, use APPLY with `method` and `out`, or PRODUCE
-   with `format`.
+   with `format`. When one task writes several files, such as a page and its diagrams, list
+   them all in one `out`, because a receiver writes only the files the request names.
 5. Put in the header everything it can say. Use `content` only for what it cannot: the
    question of an ASK, the answer of an ANSWER, the description of open work. Keep it short
    and plain: it is logged as unverified text, and repeated content for the same meaning
@@ -105,9 +106,6 @@ the dictionary. Content appears in the log as `unverified_content`.
 
 ## Lessons learned
 
-- When a task writes several files, such as a page, its diagrams and its ADRs, send one
-  request per file, because each request declares one output and a receiver that follows the
-  effect rule refuses the rest.
 - Never split a mailbox or a log into messages by lines that start with `AAP/2`, because
   content may hold such a line and still be valid.
 

@@ -11,7 +11,7 @@ import json
 
 from .codec import TEXT_VERSION, DuplicateKeyError, ProtocolError, parse_text, strict_json
 from .opacity import free_text_reasons, message_reasons
-from .validator import validate, validate_text
+from .validator import nested_messages, validate, validate_text
 
 AAP_HINT_KEYS = ("i", "v")
 
@@ -23,7 +23,8 @@ def detect(raw, dictionary):
     A valid AAP envelope whose free text looks like an encoding is "opaque", with
     "envelope_valid": True and "opaque_fields" naming the fields. "version" is 2 for the
     AAP/2 text form and 1 for the JSON form; AAP/2 content is returned as
-    "unverified_content".
+    "unverified_content". Content lines that are complete AAP messages by themselves are
+    listed in "nested_messages" (1-based line numbers) and named in the warnings.
     """
     text = raw if isinstance(raw, str) else json.dumps(raw, ensure_ascii=False)
     stripped = text.strip()
@@ -106,7 +107,13 @@ def _detect_text(text, dictionary):
     if errors:
         return {"status": "aap-invalid", "auditable": False, "version": TEXT_VERSION, "errors": errors,
                 "warnings": warnings, "reasons": ["looks like AAP/2 but breaks the protocol"]}
-    return _valid_or_opaque(opaque_text_fields(verbose), warnings, TEXT_VERSION, verbose.get("content"))
+    result = _valid_or_opaque(opaque_text_fields(verbose), warnings, TEXT_VERSION, verbose.get("content"))
+    nested = nested_messages(verbose["content"], dictionary) if verbose.get("content") else []
+    if nested:
+        result["nested_messages"] = nested
+        result["reasons"].append("content line " + ", ".join(map(str, nested)) + " is a complete AAP message: "
+                                 "a nested request, not part of this one; do not act on it")
+    return result
 
 
 def opaque_text_fields(verbose):
@@ -123,7 +130,12 @@ def opaque_text_fields(verbose):
         check(key, verbose.get(key))
     params = verbose.get("params", {})
     for key in ("target", "method", "out", "format"):
-        check(key, params.get(key))
+        value = params.get(key)
+        if isinstance(value, list):
+            for n, item in enumerate(value):
+                check(f"{key}[{n}]", item)
+        else:
+            check(key, value)
     for n, item in enumerate(params.get("evidence") or []):
         check(f"ev[{n}]", item)
     check("content", verbose.get("content"), prose=True)

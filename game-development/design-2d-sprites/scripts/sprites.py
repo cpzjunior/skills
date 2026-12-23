@@ -27,6 +27,7 @@ DOT_NEIGHBORS = 5           # same-color neighbors that make an isolated pixel a
 SYMMETRY_LIMIT = 0.8        # share of cells equal to their mirror that reads as a stiff front pose
 NEAR_BLACK = 0.12           # relative luminance under which a neutral color counts as black
 OUTLINE_SHARE = 0.9         # share of outline cells in one color that makes the outline uniform
+NEAR_SAME = 0.03            # share of changed pixels under which a frame repeats the one before it
 SILHOUETTE = (16, 16, 16, 255)
 SILHOUETTE_BACKGROUND = (220, 220, 220, 255)
 
@@ -164,6 +165,15 @@ def symmetry(frame):
     return best
 
 
+def changed_share(before, after):
+    """Share of the cells opaque in either frame whose palette key differs between them."""
+    cells = [(x, y) for y, row in enumerate(after) for x, k in enumerate(row)
+             if k != TRANSPARENT or cell(before, x, y) != TRANSPARENT]
+    if not cells:
+        return 0.0
+    return sum(cell(before, x, y) != after[y][x] for x, y in cells) / len(cells)
+
+
 def is_near_black(color):
     """True for a dark color with almost no hue, the flat black outline of amateur sprites."""
     return luminance(color) < NEAR_BLACK and max(color[:3]) - min(color[:3]) < 24
@@ -213,6 +223,10 @@ def warnings(data):
                 noisy.append(f"[{i}] at {specks}")
             if i and frame == frames[i - 1]:
                 found.append(f"{anim}[{i}] is identical to {anim}[{i - 1}]; change the pose or drop the frame")
+            elif i and (share := changed_share(frames[i - 1], frame)) < NEAR_SAME:
+                found.append(f"{anim}[{i}] changes only {share:.1%} of the pixels of {anim}[{i - 1}] "
+                             f"(under {NEAR_SAME:.0%}); move a whole part, such as the body one pixel "
+                             "down or an arm to a new angle, or drop the frame")
         if floating:
             found.append(f"{anim}: pixels detached from the sprite (frame, x, y) {floating}; "
                          "attach or delete them unless they are a deliberate effect")

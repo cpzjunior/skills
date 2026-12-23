@@ -61,12 +61,60 @@ marked (check).
   three), drop the corner pixel so the line stays one pixel thick.
 - **Clusters, not noise:** highlights and shadows come in clusters of 2 or more pixels.
 
+## Face and hands
+
+The face and the hands carry the expression and the action, and at sprite size each is a
+handful of pixels. A sprite can pass every other rule and still look amateur because of
+them: an eye and a "U" painted on a block head, arms that end in a tube. Place each of
+their pixels on purpose and check them at 1x. The sizes below are starting points for a
+character of 2 to 3 heads; a taller style uses the smaller end.
+
+| Sprite height | Head | Eye | Mouth | Hand |
+|---|---|---|---|---|
+| 16 px | 6 to 8 px | 1 px, or 1x2 tall; no white | none, or 1 px only when the expression needs it | 1 or 2 px of skin, no fingers |
+| 32 px | 10 to 14 px | 2x2 or 1x3: a pupil and 1 px of light or white | 1 to 3 px wide, 1 px tall | 2x2 to 3x3, the thumb a 1 px bump |
+| 48 px | 14 to 20 px | 3x4 to 4x5: white, iris and 1 px of light; a 1 px lid line | 3 to 5 px wide, opens to 2 px tall | 4x4 to 5x5, a separate thumb, at most 3 fingers drawn as 1 px lines in the shadow tone |
+
+- **Round the head:** cut the corners of the head's block, 1 pixel at 16 px, a 2-1 step at
+  32 px, a 3-2-1 step at 48 px, and make the chin narrower than the top of the head. A head
+  with square corners reads as a box.
+- **Eyes on the middle line or below it:** at half the head's height they read as an adult,
+  lower as young or cute. Eyes in the upper third make the face look pasted on.
+- **Face in 3/4 view:** shift the eyes and the mouth toward the side the character faces.
+  The far eye is 1 pixel narrower than the near one and close to the edge of the head; the
+  near cheek passes the jaw line by 1 pixel.
+- **Mouth in the skin's shadow tone,** not in the outline color, and centered under the gap
+  between the eyes. A dark "U" on the cheek is the commonest amateur face.
+- **Hands wider than the wrist:** at least the arm's width plus 1 pixel, in the skin tone,
+  with a 1 px cuff or a tone change between sleeve and hand. A hand as wide as the arm
+  reads as a tube. From 32 px, taper the arm too: the shoulder 1 pixel wider than the wrist.
+- **Hands show the action:** a fist for effort, an open hand for surprise, fingers wrapped
+  with 1 pixel in front of an object held. Draw the hand on the object, never beside it.
+
+**Emotion with 2 to 4 pixels.** Change only these pixels and keep the rest of the face the
+same, so the emotion is the one thing that changes:
+
+| Emotion | Pixels to change |
+|---|---|
+| Happy | Lift each corner of the mouth 1 px, or close the eye into an arc by removing its bottom row. |
+| Angry | One brow pixel or two per eye, slanting down toward the nose. |
+| Sad | Brows slanting up toward the center; corners of the mouth 1 px down. |
+| Surprised | Eye 1 px taller; the mouth becomes a 1 or 2 px opening. |
+| Suspicious | One eye half closed (its top row in the lid tone); the mouth 1 px off center. |
+| Scared | Pupils down to 1 px; a 1 px sweat drop beside the head, a deliberate detached pixel. |
+
+Put the expression on the key frames that need it, such as the hit frame of a hurt
+animation and the peak of a win, and name it in the character sheet.
+
 ## Animation
 
 - **Key poses first:** draw the extremes (contact, passing, wind-up, hit) and check them in
   silhouette; then the in-betweens.
-- **Change every frame** (check): no frame identical to the one before it. If a frame changes
-  only one or two pixels in a walk or attack, it is a wasted frame.
+- **Change every frame** (check): no frame identical to the one before it, and none that
+  changes less than 3% of the pixels of the one before it (counted over the pixels opaque in
+  either frame). A frame that changes only one or two pixels in a walk or attack is a wasted
+  frame. A body that moves one pixel changes far more than 3%, so a frame that passes can
+  still read as the same pose: compare the key poses in silhouette.
 - **Anticipation:** a small move opposite to the action before it (crouch before the jump,
   arm back before the hit).
 - **Squash and stretch:** the body lowers one pixel on contact and rises one pixel on

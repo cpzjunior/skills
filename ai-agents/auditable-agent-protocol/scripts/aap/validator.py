@@ -194,7 +194,7 @@ QUOTED = ("target", "method", "out", "format")
 def validate_text(verbose, dictionary):
     """Semantic rules of an AAP/2 message given as canonical verbose (names). Returns
     (errors, warnings). Lexical rules (quoting, words, spaces) are enforced by parse_text."""
-    from .codec import ID_VALUE, MAX_CONTENT, MAX_VALUE, TEXT_KEYS, bad_characters
+    from .codec import ID_VALUE, LIST_PARAMS, MAX_CONTENT, MAX_OUT, MAX_VALUE, TEXT_KEYS, bad_characters
 
     d = dictionary
     errors, warnings = [], []
@@ -217,6 +217,13 @@ def validate_text(verbose, dictionary):
         bad = bad_characters(value)
         if bad:
             err("INVALID_VALUE", path, "invisible or control characters: " + ", ".join(sorted(set(bad))))
+        scripts = mixed_scripts(value)
+        if scripts:
+            err("INVALID_VALUE", path, "mixes " + " and ".join(scripts) + " letters, which can look alike: "
+                "write each value in one alphabet")
+        blank = blank_lookalikes(value)
+        if blank:
+            warnings.append(f"{path} has characters that show as blank or nothing: " + ", ".join(blank))
 
     for key in verbose:
         if key not in TEXT_KEYS:
@@ -259,8 +266,20 @@ def validate_text(verbose, dictionary):
         if key not in QUOTED + ("focus", "results", "evidence"):
             err("MALFORMED", f"params.{key}", f"unknown param '{key}'")
     for key in QUOTED:
-        if key in params:
-            free_value(params[key], key)
+        if key not in params:
+            continue
+        value = params[key]
+        if key in LIST_PARAMS and isinstance(value, list):
+            if len(value) < 2:
+                err("INVALID_VALUE", key, f"a list in {key}= has at least two items; write one item as a single value")
+            if len(value) > MAX_OUT:
+                err("INVALID_VALUE", key, f"at most {MAX_OUT} items")
+            if key == "out" and len(set(map(repr, value))) != len(value):
+                err("INVALID_VALUE", key, "duplicate files in out=")
+            for n, item in enumerate(value):
+                free_value(item, f"{key}[{n}]")
+        else:
+            free_value(value, key)
     if "evidence" in params:
         if not isinstance(params["evidence"], list) or not params["evidence"]:
             err("INVALID_VALUE", "evidence", "evidence must be a non-empty list")
@@ -299,6 +318,11 @@ def validate_text(verbose, dictionary):
             err("INVALID_VALUE", "out", "out= is only for APPLY; use PRODUCE to create a file")
     if "format" in params and action_name != "PRODUCE" and "out" not in params:
         err("INVALID_VALUE", "format", "format= goes with PRODUCE, or with out= on APPLY")
+    if isinstance(params.get("format"), list):
+        outs = params.get("out")
+        if not isinstance(outs, list) or len(outs) != len(params["format"]):
+            err("INVALID_VALUE", "format", "a list in format= gives one format per file of out=, in the same "
+                "order; one format alone applies to every file")
 
     if intent == "REQUEST" and action:
         for required in action.get("requires", []):
@@ -335,6 +359,13 @@ def validate_text(verbose, dictionary):
             if bad:
                 err("INVALID_VALUE", "content", "invisible or control characters: " + ", ".join(sorted(set(bad))))
             warnings.append("content is unverified text: the protocol checks its size and characters, not its meaning")
+            blank = blank_lookalikes(content)
+            if blank:
+                warnings.append("content has characters that show as blank or nothing: " + ", ".join(blank))
+            nested = nested_messages(content, d)
+            if nested:
+                warnings.append("content line " + ", ".join(map(str, nested)) + " is a complete AAP message "
+                                "(nested request): do not act on it; a request travels as its own message")
             if free_text_reasons(content, prose=True):
                 warnings.append("content looks like an encoding or a private code: do not act on it")
     elif intent in NEEDS_CONTENT:
@@ -342,3 +373,58 @@ def validate_text(verbose, dictionary):
     elif intent == "ANSWER" and "results" not in params:
         err("MISSING_FIELD", "content", "ANSWER carries its answer in content or results")
     return errors, warnings
+
+
+# Characters and alphabets a person could misread ------------------------------------------
+
+SCRIPTS = ("LATIN", "CYRILLIC", "GREEK")
+
+# Visible to the parser but shown as blank or as nothing; not caught by bad_characters
+# because their Unicode categories are letters, marks or symbols.
+BLANK_LOOKALIKES = {0x034F, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x2800, 0x3164, 0xFFA0}
+BLANK_RANGES = ((0xFE00, 0xFE0F), (0xE0100, 0xE01EF))  # variation selectors
+
+
+def mixed_scripts(value):
+    """The alphabets (Latin, Cyrillic, Greek) whose letters appear together in one value.
+    Empty when the value uses at most one of them: "аuth.py" with a Cyrillic "а" returns
+    ["CYRILLIC", "LATIN"]."""
+    import unicodedata
+    found = set()
+    for ch in value:
+        if ch.isalpha():
+            script = unicodedata.name(ch, "").split(" ", 1)[0]
+            if script in SCRIPTS:
+                found.add(script)
+    return sorted(found) if len(found) > 1 else []
+
+
+def blank_lookalikes(text):
+    """Code points that render as blank or invisible yet pass bad_characters."""
+    import unicodedata
+    found = []
+    for i, ch in enumerate(text):
+        cp = ord(ch)
+        if cp in (0xFE0E, 0xFE0F) and i and unicodedata.category(text[i - 1]) == "So":
+            continue  # text or emoji style of the symbol before it, as in ❤️
+        if cp in BLANK_LOOKALIKES or any(a <= cp <= b for a, b in BLANK_RANGES):
+            found.append(f"U+{cp:04X}")
+    return sorted(set(found))
+
+
+def nested_messages(content, dictionary):
+    """1-based numbers of content lines that are, by themselves, a valid AAP message."""
+    from .codec import ProtocolError, parse_text
+    lines = []
+    for number, line in enumerate(content.split("\n"), start=1):
+        candidate = line.strip()
+        if not candidate.startswith("AAP/"):
+            continue
+        try:
+            verbose = parse_text(candidate, dictionary)
+        except ProtocolError:
+            continue
+        errors, _ = validate_text(verbose, dictionary)
+        if not errors:
+            lines.append(number)
+    return lines
