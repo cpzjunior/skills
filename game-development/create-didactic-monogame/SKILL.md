@@ -1,6 +1,6 @@
 ---
 name: create-didactic-monogame
-description: Create or extend a didactic, fully documented 2D game with MonoGame (C#/.NET), where the code and docs are meant to teach. Use when the user wants a MonoGame game with clean testable architecture, multi-language docs and UI, synthesized audio, in-game screenshot and video capture and a release script.
+description: Create or extend a didactic, fully documented 2D game with MonoGame (C#/.NET), where the code and docs are meant to teach. Use for any 2D MonoGame game, new or existing, even when the user names only the genre or the concept.
 ---
 
 # Create a didactic MonoGame game
@@ -20,8 +20,12 @@ its `README.ai.md`; open chapters and source files only as needed.
   Closest for gravity, scrolling and generated courses.
 - [Paddle Grand Master](https://github.com/cpzjunior/paddle-grand-master): Pong-like paddle game with tournaments.
   Closest for paddles, ball bounces and trajectory prediction.
-- [Seiji Man](https://github.com/cpzjunior/seiji-man)
-- [Slinky Escape](https://github.com/cpzjunior/slinky-escape): a slinky-themed escape game.
+- [Seiji Man](https://github.com/cpzjunior/seiji-man): maze chase where a politician collects coins while chasers hunt him.
+  Closest for text-map mazes on a cell grid, corridor movement and chasers with personalities
+  that path with breadth-first search.
+- [Slinky Escape](https://github.com/cpzjunior/slinky-escape): top-down snake escaping through the house and the city.
+  Closest for step movement with a turn queue, A* chasers, stars for par times and darkness
+  with light cones.
 
 When a game serves as the base, copy its generic files (menus, saves, localization, scene
 manager, audio renderer, build and release scripts) with shell commands and replace the
@@ -38,6 +42,9 @@ own. Then search for leftovers of the old game's name.
    capture, texts, audio, icon, docs, release script, verification.
 4. Finish with what changed, how it was verified and what still needs a real build and
    playtest.
+5. Propose new entries for "Lessons learned": problems that cost a fix in this game and could
+   happen in the next one, one line each with the reason. Skip what the skill already says.
+   Add them to this file only after the user approves.
 
 ## Project layout
 
@@ -81,37 +88,14 @@ docs/NN-topic/README*.md
 
 ## Screenshot and video capture (mandatory)
 
-Every game ships with it, in Debug and Release builds. It reads the virtual screen, so
-captures are always 1280x720, without letterbox bars, whatever the window size.
+Every game ships with it, in Debug and Release builds. **F2** saves a 1280x720 PNG of the
+virtual screen to `Pictures/<Game title>/`; **F3** starts and stops a silent MP4 to
+`Videos/<Game title>/`, piped to an external `ffmpeg`. Capture errors never crash the game,
+and feedback is drawn outside the captured frame.
 
-- **F2** saves a PNG to `Pictures/<Game title>/`. **F3** starts and stops an MP4 to
-  `Videos/<Game title>/`. Names are `screenshot-yyyyMMdd-HHmmss.png` and
-  `video-yyyyMMdd-HHmmss.mp4`, with `-2`, `-3`... for clashes in the same second. Fall back
-  to the home folder when the special folder is empty (some Linux setups).
-- `Rendering/FrameCapture.cs` holds `CaptureFiles` (pure folder and name logic, unit
-  tested), `Screenshot` and `VideoRecorder`. The renderer exposes `CopyFrame(Color[])`
-  (`GetData`) and `SaveFramePng(Stream)` (`SaveAsPng`) on its `RenderTarget2D`; call them
-  after `EndFrame`, when the target is no longer bound. Request the screenshot in `Update`
-  and take it in `Draw`.
-- Video: pipe raw frames to an external `ffmpeg` on the `PATH` instead of writing an encoder.
-  Arguments: `-f rawvideo -pix_fmt rgba -s 1280x720 -r 60 -i - -c:v libx264 -preset veryfast
-  -crf 18 -pix_fmt yuv420p -movflags +faststart`. Reuse one `Color[]` buffer and write it
-  with `MemoryMarshal.AsBytes`; a blocking write slows the game instead of dropping frames.
-  Drain stderr with `BeginErrorReadLine` (an unread pipe can freeze ffmpeg) and keep its
-  last line for `Trace`. Stopping closes stdin, waits up to 10 s and succeeds only with
-  exit code 0. Dispose the recorder first in `UnloadContent`, so closing the game still
-  finishes the file. Set `InactiveSleepTime` to zero while recording, or a background
-  window drops frames and the video plays too fast.
-- `TryStart` returns `Started`, `FfmpegNotFound` (a `Win32Exception` from `Process.Start`)
-  or `Failed`. Capture errors never crash the game.
-- Feedback: a blinking red dot while recording and a 2.5 s message at the bottom of the
-  window (0.5 s fade, theme colors, text shrinks to fit), both drawn on the window after
-  `EndFrame` so they never appear in captures. Messages say only what happened, without
-  file names: keys `capture.screenshotSaved`, `capture.recordingStarted`,
-  `capture.videoSaved`, `capture.ffmpegMissing` and `capture.failed` in every language.
-- The video is silent: MonoGame does not expose the mixed audio. The how-to chapter says so,
-  explains how to install ffmpeg (`winget install Gyan.FFmpeg` on Windows) and points to
-  OBS Studio for trailers with sound.
+Copy `Rendering/FrameCapture.cs` from the base game when there is one. Otherwise, or when
+changing it, read [references/capture.md](references/capture.md) first: it holds the ffmpeg
+arguments, the threading and disposal rules and the localized messages.
 
 ## Optional features
 
@@ -166,6 +150,10 @@ and `linux-x64`), adds README and LICENSE, removes `.pdb` and XML docs, zips eac
 - Unit test `CaptureFiles` names and folders. Without a real build, type-check
   `FrameCapture.cs` against the MonoGame stub and run the recorder with a real ffmpeg.
 - Say what was tested and what was not (a real build, a playtest, F2 and F3 in the game).
+- Playtest checklist for the user, since an agent cannot play: F2 and F3 (start, stop, file
+  plays); a gamepad plugged in while the game runs; window resize and fullscreen; alt-tab
+  while recording; the longest language (usually German) in every menu; the first stage
+  really easy for a newcomer; settings and progress kept after closing and reopening.
 
 ## Lessons learned
 
