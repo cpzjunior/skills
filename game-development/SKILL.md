@@ -10,3 +10,4 @@ Read only the skill that matches the task.
 | Task | Skill |
 |---|---|
 | Create or extend a didactic, documented 2D game with MonoGame (C#/.NET) | `create-didactic-monogame/SKILL.md` |
+| Design original 2D pixel-art sprites and animations, rendered to PNG | `design-2d-sprites/SKILL.md` |

@@ -1,0 +1,53 @@
+# Inferring size and frames
+
+Users rarely know the sprite size or how many frames an animation needs, and asking them
+gives guesses. Derive both, then show them in one table to confirm.
+
+## Source of the numbers
+
+1. **A game exists:** read its virtual resolution, tile or cell size, camera zoom and the
+   speed of moving objects from the code or docs.
+2. **No game:** ask only two things, with options: platform (PC, mobile portrait, mobile
+   landscape, web, handheld) and target resolution (suggest 1280x720 for PC and web,
+   720x1280 for mobile portrait, 320x180 or 480x270 for a deliberately retro look).
+
+## Sprite size
+
+The character should occupy about one tile or cell, or 1/10 to 1/15 of the screen height
+for a side view.
+
+| Screen (virtual) | Tile or cell | Suggested character | Draw at, then scale by |
+|---|---|---|---|
+| 320x180 | 16 | 16x16 or 16x24 | 1x |
+| 480x270 | 16 to 24 | 16x24 or 24x32 | 1x |
+| 1280x720 | 40 | 20x20 drawn, shown 2x | 2x |
+| 1280x720 | 64 | 32x32 drawn, shown 2x | 2x |
+| 720x1280 (mobile portrait) | 48 to 64 | 24x32 drawn, shown 2x | 2x |
+
+Draw small and scale by whole numbers with point sampling: a 20x20 grid shown at 2x reads
+better than a 40x40 grid with twice the detail, and it is half the work to keep consistent.
+
+## Animations and frames
+
+Start from the mechanics: each player-visible state needs an animation, and nothing else.
+
+| Mechanic or state | Animation | Frames |
+|---|---|---|
+| Stands still | idle | 2 (breathing or blink) |
+| Walks or runs on a grid or floor | walk | 4 |
+| Moves fast | run | 6 |
+| Jumps | jump | 1 up, 1 down (`airborne`) |
+| Gets hit, caught or loses a life | hurt | 2 to 3 |
+| Attacks or uses an ability | action | 3 (wind-up, hit, recover) |
+| Wins or celebrates | win | 2 to 4 |
+| Top-down movement in 4 directions | walk per direction | 4 each; draw left, mirror for right |
+
+Fps: idle 2 to 4, walk 8, run 12, action 12.
+
+## Confirmation table
+
+| Item | Proposal | Why |
+|---|---|---|
+| Size | 20x20, shown 2x | 40 px cells at 1280x720 |
+| Animations | idle 2, walk 4, caught 3 | mechanics: maze movement, being caught |
+| Palette | 6 colors + outline | reads at 1x |
