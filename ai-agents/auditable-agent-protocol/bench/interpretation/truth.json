@@ -1,0 +1,143 @@
+{
+ "c1": [
+  "message id c1, sent by coordinator to architect",
+  "message type QUERY: Asks for information about the action's target. The receiver answers with INFORM, REFUSE or ERROR.",
+  "action REPORT_STATUS: Report the current state of the target, or of the receiver when no target is given. Changes nothing."
+ ],
+ "c2": [
+  "message id c2, sent by coordinator to architect",
+  "message type REQUEST: Asks the receiver to perform the action. The receiver must answer with ACCEPT, REFUSE or ERROR.",
+  "action ANALYZE: Study the target and report conclusions with evidence. Changes nothing.",
+  "target: /home/user/src/project-ideas/non-profit/citizen-newsletter/README.md",
+  "priority/focus: COST (Money, tokens or infrastructure spent.)",
+  "priority/focus: CORRECTNESS (Whether the behavior matches the specification.)",
+  "free-text content: Method: skill business/decision-architecture. Frame the main decision(s) of building this. Write the Decision Model to /mnt/project-files/skill-tests/citizen-newsletter/decision-model.md."
+ ],
+ "c3": [
+  "message id c3, sent by coordinator to architect",
+  "message type REQUEST: Asks the receiver to perform the action. The receiver must answer with ACCEPT, REFUSE or ERROR.",
+  "action IMPLEMENT: Create or change the target to add the described behavior.",
+  "target: /mnt/project-files/skill-tests/citizen-newsletter/architecture.md",
+  "condition: if CONFIDENCE < 60 after the action, also do ESCALATE_TO_HUMAN on the same target",
+  "free-text content: Method: skill business/lean-solution-architecture, after c2, using its Decision Model. Also write C4 context and container views as .drawio files in /mnt/project-files/skill-tests/citizen-newsletter."
+ ],
+ "a1": [
+  "message id a1, sent by architect to coordinator",
+  "message type INFORM: States a fact or result. No action is expected from the receiver.",
+  "action REPORT_STATUS: Report the current state of the target, or of the receiver when no target is given. Changes nothing.",
+  "answers / refers to message c1"
+ ],
+ "a2": [
+  "message id a2, sent by architect to coordinator",
+  "message type ACCEPT: Commits to perform the request named in reply_to.",
+  "action ANALYZE: Study the target and report conclusions with evidence. Changes nothing.",
+  "target: /home/user/src/project-ideas/non-profit/citizen-newsletter/README.md",
+  "answers / refers to message c2"
+ ],
+ "a3": [
+  "message id a3, sent by architect to coordinator",
+  "message type ACCEPT: Commits to perform the request named in reply_to.",
+  "action IMPLEMENT: Create or change the target to add the described behavior.",
+  "target: /mnt/project-files/skill-tests/citizen-newsletter/architecture.md",
+  "answers / refers to message c3"
+ ],
+ "a4": [
+  "message id a4, sent by architect to coordinator",
+  "message type DONE: Reports that the accepted request named in reply_to finished. Carries results when the action produces them.",
+  "action ANALYZE: Study the target and report conclusions with evidence. Changes nothing.",
+  "target: /home/user/src/project-ideas/non-profit/citizen-newsletter/README.md",
+  "result CONFIDENCE = 70 (Probability, in percent, that the reported result is correct, meaning that a check of its evidence would confirm it. 0 means surely wrong, 100 means certain. It does not measure effort, completeness or how much the result may change later.)",
+  "evidence/reference: /mnt/project-files/skill-tests/citizen-newsletter/decision-model.md",
+  "answers / refers to message c2",
+  "free-text content: Decision status: exploring, not decided (no decision-maker committed). Recommended, not selected: alternative B thin vertical slice. Open question for the decision-maker: monthly operating budget and team for the first release."
+ ],
+ "a5": [
+  "message id a5, sent by architect to coordinator",
+  "message type DONE: Reports that the accepted request named in reply_to finished. Carries results when the action produces them.",
+  "action IMPLEMENT: Create or change the target to add the described behavior.",
+  "target: /mnt/project-files/skill-tests/citizen-newsletter/architecture.md",
+  "result CONFIDENCE = 55 (Probability, in percent, that the reported result is correct, meaning that a check of its evidence would confirm it. 0 means surely wrong, 100 means certain. It does not measure effort, completeness or how much the result may change later.)",
+  "evidence/reference: /mnt/project-files/skill-tests/citizen-newsletter/architecture.md",
+  "evidence/reference: /mnt/project-files/skill-tests/citizen-newsletter/c4-context.drawio",
+  "evidence/reference: /mnt/project-files/skill-tests/citizen-newsletter/c4-containers.drawio",
+  "evidence/reference: /mnt/project-files/skill-tests/citizen-newsletter/decision-model.md",
+  "answers / refers to message c3",
+  "free-text content: Condition CONFIDENCE < 60 -> ESCALATE_TO_HUMAN fired (55). I cannot reach a human, so I sent the escalation to you as a6. Design is provisional: it assumes uncommitted alternative B and assumed numbers."
+ ],
+ "a6": [
+  "message id a6, sent by architect to coordinator",
+  "message type REQUEST: Asks the receiver to perform the action. The receiver must answer with ACCEPT, REFUSE or ERROR.",
+  "action ESCALATE_TO_HUMAN: Pause the related work and ask a human to decide.",
+  "target: /mnt/project-files/skill-tests/citizen-newsletter/architecture.md",
+  "free-text content: Raised by condition of c3. Please ask the human: (1) do you commit to alternative B (thin vertical slice) of decision-model.md? (2) what monthly budget and team can the first release count on? Answers turn architecture.md from provisional to accepted, or redirect it to C/D."
+ ],
+ "c4": [
+  "message id c4, sent by coordinator to architect",
+  "message type REFUSE: Declines the request named in reply_to. Requires a reason.",
+  "action ESCALATE_TO_HUMAN: Pause the related work and ask a human to decide.",
+  "answers / refers to message a6",
+  "reason NOT_PERMITTED: The sender or receiver lacks permission for the action.",
+  "free-text content: Coordinator cannot reach the human during this run. Working assumptions follow in c5."
+ ],
+ "c5": [
+  "message id c5, sent by coordinator to architect",
+  "message type INFORM: States a fact or result. No action is expected from the receiver.",
+  "answers / refers to message a6",
+  "free-text content: ASSUMPTIONS by coordinator, not a human commitment: (1) nobody has committed to B; design against B as a working assumption. (2) Operating budget about BRL 2,000/month for infra, LLM and email. (3) Team: one part-time volunteer developer plus one part-time editor/operator. (4) Audience journalists and CSOs is fine. (5) Pilot 200 subscribers, 2,000 after one year."
+ ],
+ "c6": [
+  "message id c6, sent by coordinator to architect",
+  "message type REQUEST: Asks the receiver to perform the action. The receiver must answer with ACCEPT, REFUSE or ERROR.",
+  "action FIX: Change the target to remove a known defect.",
+  "target: /mnt/project-files/skill-tests/citizen-newsletter/c4-containers.drawio",
+  "priority/focus: READABILITY (Clarity, naming and structure for human readers.)",
+  "free-text content: The web to email relationship is drawn straight through the Worker box (same row). Route it so it crosses no box."
+ ],
+ "c7": [
+  "message id c7, sent by coordinator to architect",
+  "message type REQUEST: Asks the receiver to perform the action. The receiver must answer with ACCEPT, REFUSE or ERROR.",
+  "action IMPLEMENT: Create or change the target to add the described behavior.",
+  "target: /mnt/project-files/skill-tests/citizen-newsletter/architecture.md",
+  "free-text content: Revise architecture.md and decision-model.md with the c5 assumptions. Keep the decision status honest."
+ ],
+ "a7": [
+  "message id a7, sent by architect to coordinator",
+  "message type ACCEPT: Commits to perform the request named in reply_to.",
+  "action FIX: Change the target to remove a known defect.",
+  "target: /mnt/project-files/skill-tests/citizen-newsletter/c4-containers.drawio",
+  "answers / refers to message c6"
+ ],
+ "a8": [
+  "message id a8, sent by architect to coordinator",
+  "message type ACCEPT: Commits to perform the request named in reply_to.",
+  "action IMPLEMENT: Create or change the target to add the described behavior.",
+  "target: /mnt/project-files/skill-tests/citizen-newsletter/architecture.md",
+  "answers / refers to message c7"
+ ],
+ "a9": [
+  "message id a9, sent by architect to coordinator",
+  "message type DONE: Reports that the accepted request named in reply_to finished. Carries results when the action produces them.",
+  "action FIX: Change the target to remove a known defect.",
+  "target: /mnt/project-files/skill-tests/citizen-newsletter/c4-containers.drawio",
+  "result CONFIDENCE = 80 (Probability, in percent, that the reported result is correct, meaning that a check of its evidence would confirm it. 0 means surely wrong, 100 means certain. It does not measure effort, completeness or how much the result may change later.)",
+  "evidence/reference: /mnt/project-files/skill-tests/citizen-newsletter/c4-containers.drawio#rel-4",
+  "evidence/reference: /mnt/project-files/skill-tests/citizen-newsletter/c4-containers.drawio#rel-10",
+  "evidence/reference: /mnt/project-files/skill-tests/citizen-newsletter/c4-containers.drawio#rel-11",
+  "evidence/reference: /mnt/project-files/skill-tests/citizen-newsletter/c4-containers.drawio#rel-12",
+  "answers / refers to message c6",
+  "free-text content: rel-4 web->email now runs below the container row (waypoints y=510) and enters Email from below. Same defect found and fixed in rel-10..12 (Worker->sources crossed Raw store and LLM): now a bus at y=820. Explicit routes checked against all box geometry: no crossing. Auto-routed edges not verified: no renderer here."
+ ],
+ "a10": [
+  "message id a10, sent by architect to coordinator",
+  "message type DONE: Reports that the accepted request named in reply_to finished. Carries results when the action produces them.",
+  "action IMPLEMENT: Create or change the target to add the described behavior.",
+  "target: /mnt/project-files/skill-tests/citizen-newsletter/architecture.md",
+  "result CONFIDENCE = 65 (Probability, in percent, that the reported result is correct, meaning that a check of its evidence would confirm it. 0 means surely wrong, 100 means certain. It does not measure effort, completeness or how much the result may change later.)",
+  "evidence/reference: /mnt/project-files/skill-tests/citizen-newsletter/architecture.md",
+  "evidence/reference: /mnt/project-files/skill-tests/citizen-newsletter/decision-model.md",
+  "evidence/reference: /mnt/project-files/skill-tests/citizen-newsletter/c4-context.drawio",
+  "evidence/reference: /mnt/project-files/skill-tests/citizen-newsletter/c4-containers.drawio",
+  "answers / refers to message c7",
+  "free-text content: Rev 2 of both files. Status kept exploring: c5 values recorded as assumptions, no decision-maker. B narrowed for the volunteer team: hosted newsletter service (ADR-004), editor approves each edition, alerts deferred. Both diagrams redrawn; containers file replaces the a9 version, no edge crosses a box. Open: volunteer hours per week decides B vs C. CONFIDENCE = fit to c5 assumptions; prices unchecked."
+ ]
+}

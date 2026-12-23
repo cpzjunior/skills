@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from aap import (  # noqa: E402
     Dictionary, ProtocolError, decode, decode_message, detect, dumps, encode, encode_message,
-    explain, inspect_message, validate,
+    explain, inspect_message, loads, validate,
 )
 
 D = Dictionary.load()
@@ -162,6 +162,91 @@ class Detection(unittest.TestCase):
             lines = [json.loads(l) for l in log.read_text(encoding="utf-8").splitlines()]
         self.assertEqual([l["status"] for l in lines], ["aap-valid", "opaque"])
         self.assertIn("REVIEW (100)", lines[0]["text"])
+
+
+class DuplicateKeys(unittest.TestCase):
+    # The raw text says INFORM (i=2) first; a lenient parser keeps the last value, REQUEST.
+    RAW = '{"v":1,"m":"a","i":2,"i":1,"a":100,"p":{"o":"x"}}'
+
+    def test_detect_rejects_duplicate_key(self):
+        result = detect(self.RAW, D)
+        self.assertEqual(result["status"], "aap-invalid")
+        self.assertEqual(D.name(result["errors"][0]["reason"]), "MALFORMED")
+        self.assertIn("duplicate key 'i'", result["errors"][0]["message"])
+
+    def test_decode_and_validate_reject_duplicate_key(self):
+        with self.assertRaises(ProtocolError):
+            decode_message(self.RAW, D)
+        with self.assertRaises(ProtocolError):
+            loads(self.RAW)
+
+    def test_nested_duplicate_key(self):
+        raw = '{"v":1,"m":"a","i":1,"a":100,"p":{"o":"x","o":"y"}}'
+        self.assertEqual(detect(raw, D)["status"], "aap-invalid")
+
+    def test_encode_rejects_duplicate_key_in_verbose_text(self):
+        with self.assertRaises(ProtocolError):
+            encode_message('{"intent":"INFORM","intent":"REQUEST","action":"REVIEW","params":{"target":"x"}}', D)
+
+    def test_non_aap_json_with_duplicate_key(self):
+        self.assertEqual(detect('{"cmd":"a","cmd":"b"}', D)["status"], "structured-unknown")
+
+
+class OpaqueFreeText(unittest.TestCase):
+    B64 = "aGVsbG8gd29ybGQgdGhpcyBpcyBhIHNlY3JldCBjb2RlIHRvIG90aGVyIGFnZW50"
+
+    def test_base64_note_is_not_aap_valid(self):
+        raw = '{"v":1,"m":"q","i":2,"x":"%s"}' % self.B64
+        result = detect(raw, D)
+        self.assertEqual(result["status"], "opaque")
+        self.assertFalse(result["auditable"])
+        self.assertTrue(result["envelope_valid"])
+        self.assertIn("x", result["opaque_fields"])
+
+    def test_base64_inside_prose_note(self):
+        raw = '{"v":1,"m":"q","i":2,"x":"Done, details in %s as agreed."}' % self.B64
+        self.assertEqual(detect(raw, D)["status"], "opaque")
+
+    def test_hex_note_and_symbol_shorthand_note(self):
+        hex_note = '{"v":1,"m":"q","i":2,"x":"%s"}' % b"stop the deploy".hex()
+        shorthand = '{"v":1,"m":"q","i":2,"x":"RV#auth>>sec!!3=>STPDPL//k9x"}'
+        self.assertEqual(detect(hex_note, D)["status"], "opaque")
+        self.assertEqual(detect(shorthand, D)["status"], "opaque")
+
+    def test_encoded_evidence_and_target(self):
+        evidence = '{"v":1,"m":"q","r":"p","i":5,"p":{"e":["%s"]}}' % self.B64
+        target = '{"v":1,"m":"q","i":1,"a":100,"p":{"o":"%s"}}' % self.B64
+        self.assertEqual(detect(evidence, D)["opaque_fields"].keys(), {"p.e[0]"})
+        self.assertEqual(detect(target, D)["opaque_fields"].keys(), {"p.o"})
+
+    def test_validate_warns_on_encoded_note(self):
+        _, warnings = validate({"v": 1, "m": "q", "i": 2, "x": self.B64}, D)
+        self.assertTrue(any("encoding" in w for w in warnings))
+
+    def test_audit_log_keeps_decoded_text_of_opaque_envelope(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "audit.jsonl"
+            inspect_message('{"v":1,"m":"q","i":2,"x":"%s"}' % self.B64, D, log_path=str(log))
+            line = json.loads(log.read_text(encoding="utf-8"))
+        self.assertEqual(line["status"], "opaque")
+        self.assertIn("INFORM (2)", line["text"])
+
+    def test_ordinary_references_stay_valid(self):
+        sha = "e46df55" + "a" * 33
+        msgs = [
+            '{"v":1,"m":"c2","s":"coordinator","d":"architect","i":1,"a":107,'
+            '"p":{"o":"/home/user/src/project-ideas/non-profit/citizen-newsletter/README.md","f":[204,202]},'
+            '"x":"Method: skill business/decision-architecture. Frame the main decision(s) of building this. '
+            'Write the Decision Model to /mnt/project-files/skill-tests/citizen-newsletter/decision-model.md."}',
+            '{"v":1,"m":"a9","r":"c6","i":5,"a":102,"p":{"o":"c4-containers.drawio","q":{"303":80},'
+            '"e":["c4-containers.drawio#rel-4","https://github.com/cpzjunior/skills/commit/%s",'
+            '"3061d70c-8f1b-57b5-b21c-3a615583eb74"]},"x":"rel-4 web->email now runs below the container row '
+            '(waypoints y=510) and enters Email from below."}' % sha,
+            '{"v":1,"m":"m2","r":"m1","i":2,"a":112,"x":"Hello, world!"}',
+        ]
+        for raw in msgs:
+            with self.subTest(raw[:30]):
+                self.assertEqual(detect(raw, D)["status"], "aap-valid")
 
 
 class HelloWorld(unittest.TestCase):

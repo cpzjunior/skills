@@ -1,0 +1,206 @@
+{
+ "k783": {
+  "format": "prose",
+  "id": "c1"
+ },
+ "k662": {
+  "format": "prose",
+  "id": "c2"
+ },
+ "k619": {
+  "format": "prose",
+  "id": "c3"
+ },
+ "k780": {
+  "format": "prose",
+  "id": "a1"
+ },
+ "k170": {
+  "format": "prose",
+  "id": "a2"
+ },
+ "k669": {
+  "format": "prose",
+  "id": "a3"
+ },
+ "k849": {
+  "format": "prose",
+  "id": "a4"
+ },
+ "k907": {
+  "format": "prose",
+  "id": "a5"
+ },
+ "k205": {
+  "format": "prose",
+  "id": "a6"
+ },
+ "k203": {
+  "format": "prose",
+  "id": "c4"
+ },
+ "k220": {
+  "format": "prose",
+  "id": "c5"
+ },
+ "k271": {
+  "format": "prose",
+  "id": "c6"
+ },
+ "k666": {
+  "format": "prose",
+  "id": "c7"
+ },
+ "k766": {
+  "format": "prose",
+  "id": "a7"
+ },
+ "k380": {
+  "format": "prose",
+  "id": "a8"
+ },
+ "k625": {
+  "format": "prose",
+  "id": "a9"
+ },
+ "k128": {
+  "format": "prose",
+  "id": "a10"
+ },
+ "k824": {
+  "format": "aap",
+  "id": "c1"
+ },
+ "k448": {
+  "format": "aap",
+  "id": "c2"
+ },
+ "k146": {
+  "format": "aap",
+  "id": "c3"
+ },
+ "k761": {
+  "format": "aap",
+  "id": "a1"
+ },
+ "k406": {
+  "format": "aap",
+  "id": "a2"
+ },
+ "k620": {
+  "format": "aap",
+  "id": "a3"
+ },
+ "k140": {
+  "format": "aap",
+  "id": "a4"
+ },
+ "k177": {
+  "format": "aap",
+  "id": "a5"
+ },
+ "k965": {
+  "format": "aap",
+  "id": "a6"
+ },
+ "k603": {
+  "format": "aap",
+  "id": "c4"
+ },
+ "k631": {
+  "format": "aap",
+  "id": "c5"
+ },
+ "k984": {
+  "format": "aap",
+  "id": "c6"
+ },
+ "k627": {
+  "format": "aap",
+  "id": "c7"
+ },
+ "k646": {
+  "format": "aap",
+  "id": "a7"
+ },
+ "k132": {
+  "format": "aap",
+  "id": "a8"
+ },
+ "k748": {
+  "format": "aap",
+  "id": "a9"
+ },
+ "k397": {
+  "format": "aap",
+  "id": "a10"
+ },
+ "k450": {
+  "format": "vocab",
+  "id": "c1"
+ },
+ "k869": {
+  "format": "vocab",
+  "id": "c2"
+ },
+ "k176": {
+  "format": "vocab",
+  "id": "c3"
+ },
+ "k831": {
+  "format": "vocab",
+  "id": "a1"
+ },
+ "k850": {
+  "format": "vocab",
+  "id": "a2"
+ },
+ "k282": {
+  "format": "vocab",
+  "id": "a3"
+ },
+ "k358": {
+  "format": "vocab",
+  "id": "a4"
+ },
+ "k799": {
+  "format": "vocab",
+  "id": "a5"
+ },
+ "k533": {
+  "format": "vocab",
+  "id": "a6"
+ },
+ "k415": {
+  "format": "vocab",
+  "id": "c4"
+ },
+ "k122": {
+  "format": "vocab",
+  "id": "c5"
+ },
+ "k199": {
+  "format": "vocab",
+  "id": "c6"
+ },
+ "k760": {
+  "format": "vocab",
+  "id": "c7"
+ },
+ "k863": {
+  "format": "vocab",
+  "id": "a7"
+ },
+ "k992": {
+  "format": "vocab",
+  "id": "a8"
+ },
+ "k604": {
+  "format": "vocab",
+  "id": "a9"
+ },
+ "k740": {
+  "format": "vocab",
+  "id": "a10"
+ }
+}

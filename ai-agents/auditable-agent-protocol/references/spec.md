@@ -15,7 +15,8 @@ prevents private codes by giving agents a shared one, and flags messages that le
 ## Wire form
 
 A message is one JSON object, serialized with no spaces and keys in the order below.
-Unknown keys are errors.
+Unknown keys are errors. A repeated key, at any depth, is MALFORMED (408): parsers keep only
+one of the values, so the raw text and the parsed message would say different things.
 
 | Key | Verbose name | Type | Rule |
 |---|---|---|---|
@@ -60,6 +61,18 @@ Each category has its own range, so a number alone tells its category.
 | 400–499 | reason | Why something was refused, failed or rejected. |
 
 The codes and their definitions are in `dictionary.json`. That file is the source of truth.
+
+### CONFIDENCE (303)
+
+CONFIDENCE is the sender's probability, in percent, that the reported result is correct:
+that someone who checks its `evidence` would confirm it. It is not effort, completeness, or
+a forecast that the result will survive later changes. A result resting on an assumption
+counts as correct when it is correct under that assumption; state the assumption in `note`.
+Send it only when you can estimate it, and use it in a condition only with that meaning,
+for example `[303, "<", 60]`: "if the result is more likely wrong than this threshold allows".
+
+Version 1 first said only "Sender's confidence in the result, in percent", which left the
+measure open. The scale and unit are unchanged, so this clarification keeps version 1.
 
 ## Conversation flow
 
@@ -135,5 +148,13 @@ like any free text:
 
 `detect` sorts any message into: `aap-valid`, `aap-invalid`, `structured-unknown` (JSON
 without a shared dictionary), `natural-language` or `opaque` (looks like an invented code
-or an encoding). The `opaque` check is a heuristic. It cannot reveal meaning hidden in
-ordinary prose.
+or an encoding).
+
+The `opaque` check also runs on the free text of a valid message: `note`, `target`,
+`evidence` and the ids. A valid envelope whose free text looks like base64, long hex or
+symbol shorthand is `opaque`, with `envelope_valid: true` and `opaque_fields` naming the
+fields, because an encoding there would otherwise pass as `aap-valid`. Paths, URLs, UUIDs
+and 40- or 64-character hex digests pass.
+
+The check is a heuristic. It cannot reveal meaning hidden in ordinary prose, and a sender
+can split an encoding into word-sized pieces to evade it.

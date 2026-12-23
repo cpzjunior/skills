@@ -100,10 +100,32 @@ def dumps(compact):
     return json.dumps(canonical(compact), ensure_ascii=False, separators=(",", ":"))
 
 
+class DuplicateKeyError(ValueError):
+    """A JSON object repeats a key. Parsers keep only one of the values, so the raw text and
+    the parsed message would say different things."""
+
+
+def _no_duplicates(pairs):
+    seen = {}
+    for key, value in pairs:
+        if key in seen:
+            raise DuplicateKeyError(f"duplicate key '{key}'")
+        seen[key] = value
+    return seen
+
+
+def strict_json(text):
+    """json.loads that rejects duplicate keys at any depth (raises DuplicateKeyError)."""
+    return json.loads(text, object_pairs_hook=_no_duplicates)
+
+
 def loads(text):
-    """Parses wire text. Raises ProtocolError with MALFORMED if it is not JSON."""
+    """Parses wire text. Raises ProtocolError with MALFORMED if it is not JSON or repeats a key."""
     try:
-        return json.loads(text)
+        return strict_json(text)
+    except DuplicateKeyError as exc:
+        d = Dictionary.load()
+        raise ProtocolError([_malformed(d, "$", str(exc))]) from None
     except (TypeError, ValueError) as exc:
         d = Dictionary.load()
         raise ProtocolError([_malformed(d, "$", f"not valid JSON: {exc}")]) from None

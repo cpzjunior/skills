@@ -43,7 +43,7 @@
     "300": {"category": "field", "name": "SEVERITY", "pt-BR": "SEVERIDADE", "definition": "Worst finding: 0 none, 1 low, 2 medium, 3 high, 4 critical.", "min": 0, "max": 4},
     "301": {"category": "field", "name": "FINDINGS_COUNT", "pt-BR": "QTD_ACHADOS", "definition": "Number of findings reported.", "min": 0},
     "302": {"category": "field", "name": "FAILED_COUNT", "pt-BR": "QTD_FALHAS", "definition": "Number of failed checks or tests.", "min": 0},
-    "303": {"category": "field", "name": "CONFIDENCE", "pt-BR": "CONFIANÇA", "definition": "Sender's confidence in the result, in percent.", "min": 0, "max": 100},
+    "303": {"category": "field", "name": "CONFIDENCE", "pt-BR": "CONFIANÇA", "definition": "Probability, in percent, that the reported result is correct, meaning that a check of its evidence would confirm it. 0 means surely wrong, 100 means certain. It does not measure effort, completeness or how much the result may change later.", "min": 0, "max": 100},
 
     "400": {"category": "reason", "name": "UNKNOWN_CODE", "pt-BR": "CÓDIGO_DESCONHECIDO", "definition": "A code is not in this dictionary version."},
     "401": {"category": "reason", "name": "MISSING_FIELD", "pt-BR": "CAMPO_FALTANDO", "definition": "A required field or parameter is absent."},

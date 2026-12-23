@@ -73,8 +73,9 @@ drifting into a private code, the second a gap in the dictionary.
 
 - AAP proves that a message follows the protocol and says exactly what it means. It does
   not prove that the sender's results are true: check the `evidence`.
-- The `opaque` detector is a heuristic. It cannot see meaning hidden inside ordinary
-  prose, nor decode model activations.
+- The `opaque` detector is a heuristic. It also checks `note`, `target`, `evidence` and ids
+  of valid messages, but it cannot see meaning hidden inside ordinary prose, nor decode
+  model activations.
 - Measure the size gain with `python bench/bench.py` (install `tiktoken` for real token
   counts). The gain depends on the tokenizer; clarity is the main benefit.
 - Run the tests with `python -m unittest discover -s tests` from the skill folder.

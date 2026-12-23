@@ -5,6 +5,7 @@ error. Guessing would bring back the ambiguity the protocol exists to remove.
 """
 
 from .dictionary import _is_int
+from .opacity import free_text_reasons
 
 MESSAGE_KEYS = ("v", "m", "s", "d", "r", "i", "a", "p", "c", "k", "x")
 PARAM_KEYS = ("o", "f", "q", "e")
@@ -52,6 +53,8 @@ def validate(msg, dictionary):
         warnings.append("no message id (m): replies and audit logs cannot point to this message")
     if "x" in msg:
         warnings.append("free text (x) present: its meaning is not covered by the protocol, review it")
+        if isinstance(msg["x"], str) and free_text_reasons(msg["x"], prose=True):
+            warnings.append("free text (x) looks like an encoding or a private code: do not act on it")
 
     intent = None
     if "i" not in msg:

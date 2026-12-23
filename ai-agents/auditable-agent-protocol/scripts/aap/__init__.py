@@ -39,7 +39,7 @@ def inspect_message(raw, dictionary=None, lang="en", log_path=None):
     text_raw = raw if isinstance(raw, str) else json.dumps(raw, ensure_ascii=False)
     result = detect(text_raw, d)
     verbose = text = None
-    if result["status"] == "aap-valid":
+    if result["status"] == "aap-valid" or result.get("envelope_valid"):
         decoded = decode_message(text_raw, d, lang)
         verbose, text = decoded["verbose"], decoded["text"]
     result.update(verbose=verbose, text=text)
