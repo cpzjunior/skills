@@ -9,7 +9,7 @@ import json
 import os
 import sys
 
-from . import Dictionary, ProtocolError, decode_message, encode_message, explain, inspect_message, validate
+from . import TEXT_VERSION, Dictionary, ProtocolError, check_message, decode_message, encode_message, explain, inspect_message
 from .codec import loads
 
 
@@ -37,15 +37,17 @@ def main(argv=None):
     parser.add_argument("--dictionary", help="path to dictionary.json (default: the skill's own)")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p = sub.add_parser("encode", help="verbose JSON -> compact wire message")
+    p = sub.add_parser("encode", help="verbose JSON -> wire message (AAP/2 text by default)")
     p.add_argument("input", nargs="?")
+    p.add_argument("--version", type=int, choices=[1, 2],
+                   help="1 for the old JSON form; default: the input's version field, else 2")
 
-    p = sub.add_parser("decode", help="compact wire message -> readable text")
+    p = sub.add_parser("decode", help="wire message (AAP/2 text or version 1 JSON) -> readable text")
     p.add_argument("input", nargs="?")
     p.add_argument("--lang", default="en", choices=["en", "pt-BR"])
     p.add_argument("--json", action="store_true", help="print the verbose JSON instead of text")
 
-    p = sub.add_parser("validate", help="check a compact wire message")
+    p = sub.add_parser("validate", help="check a wire message (either form)")
     p.add_argument("input", nargs="?")
 
     p = sub.add_parser("detect", help="classify any message and decode it when it is AAP")
@@ -65,14 +67,16 @@ def main(argv=None):
 
     try:
         if args.command == "encode":
-            print(encode_message(_read(args.input), d))
+            verbose = loads(_read(args.input))
+            version = args.version or (verbose.get("version") if isinstance(verbose, dict) else None) or TEXT_VERSION
+            print(encode_message(verbose, d, version))
         elif args.command == "decode":
             out = decode_message(_read(args.input), d, args.lang)
             print(json.dumps(out["verbose"], ensure_ascii=False, indent=2) if args.json else out["text"])
             for w in out["warnings"]:
                 print(f"warning: {w}", file=sys.stderr)
         elif args.command == "validate":
-            errors, warnings = validate(loads(_read(args.input)), d)
+            errors, warnings = check_message(_read(args.input).strip(), d)
             if errors:
                 raise ProtocolError(errors, warnings)
             for w in warnings:
@@ -92,7 +96,9 @@ def main(argv=None):
             for code, entry in sorted(d.by_code.items()):
                 if args.category and entry["category"] != args.category:
                     continue
-                print(f"{code:>4}  {entry['category']:<7} {d.name(code, args.lang):<22} {entry['definition']}")
+                effect = f"[{entry['effect']}] " if "effect" in entry else ""
+                word = f" ({entry['word']})" if entry["word"] != entry["name"] else ""
+                print(f"{code:>4}  {entry['category']:<7} {d.name(code, args.lang) + word:<24} {effect}{entry['definition']}")
     except ProtocolError as exc:
         _print_errors(exc)
         return 1

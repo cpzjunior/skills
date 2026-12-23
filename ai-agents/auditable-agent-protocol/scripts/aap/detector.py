@@ -9,9 +9,9 @@ Hidden meaning inside ordinary-looking prose (steganography) is not detectable h
 
 import json
 
-from .codec import DuplicateKeyError, strict_json
+from .codec import TEXT_VERSION, DuplicateKeyError, ProtocolError, parse_text, strict_json
 from .opacity import free_text_reasons, message_reasons
-from .validator import validate
+from .validator import validate, validate_text
 
 AAP_HINT_KEYS = ("i", "v")
 
@@ -21,10 +21,15 @@ def detect(raw, dictionary):
 
     status: "aap-valid" | "aap-invalid" | "structured-unknown" | "natural-language" | "opaque"
     A valid AAP envelope whose free text looks like an encoding is "opaque", with
-    "envelope_valid": True and "opaque_fields" naming the fields.
+    "envelope_valid": True and "opaque_fields" naming the fields. "version" is 2 for the
+    AAP/2 text form and 1 for the JSON form; AAP/2 content is returned as
+    "unverified_content".
     """
     text = raw if isinstance(raw, str) else json.dumps(raw, ensure_ascii=False)
     stripped = text.strip()
+
+    if stripped.startswith("AAP/"):
+        return _detect_text(stripped, dictionary)
 
     duplicate = None
     try:
@@ -43,14 +48,7 @@ def detect(raw, dictionary):
         if errors:
             return {"status": "aap-invalid", "auditable": False, "errors": errors, "warnings": warnings,
                     "reasons": ["looks like AAP but breaks the protocol"]}
-        opaque = opaque_fields(obj)
-        if opaque:
-            return {"status": "opaque", "auditable": False, "envelope_valid": True, "errors": [],
-                    "warnings": warnings, "opaque_fields": opaque,
-                    "reasons": ["valid AAP envelope, but free text looks like an encoding or a private code"]
-                               + [f"{field}: {why}" for field, whys in opaque.items() for why in whys]}
-        return {"status": "aap-valid", "auditable": True, "errors": [], "warnings": warnings,
-                "reasons": ["valid AAP: exact decoding available"]}
+        return _valid_or_opaque(opaque_fields(obj), warnings, 1, None)
 
     if duplicate:
         return {"status": "structured-unknown", "auditable": False,
@@ -85,4 +83,48 @@ def opaque_fields(compact):
     check("p.o", params.get("o"))
     for n, item in enumerate(params.get("e") or []):
         check(f"p.e[{n}]", item)
+    return found
+
+
+def _valid_or_opaque(opaque, warnings, version, content):
+    if opaque:
+        return {"status": "opaque", "auditable": False, "envelope_valid": True, "version": version,
+                "errors": [], "warnings": warnings, "opaque_fields": opaque, "unverified_content": content,
+                "reasons": ["valid AAP envelope, but free text looks like an encoding or a private code"]
+                           + [f"{field}: {why}" for field, whys in opaque.items() for why in whys]}
+    return {"status": "aap-valid", "auditable": True, "version": version, "errors": [], "warnings": warnings,
+            "unverified_content": content, "reasons": ["valid AAP: exact decoding available"]}
+
+
+def _detect_text(text, dictionary):
+    try:
+        verbose = parse_text(text, dictionary)
+    except ProtocolError as exc:
+        return {"status": "aap-invalid", "auditable": False, "version": TEXT_VERSION, "errors": exc.errors,
+                "warnings": exc.warnings, "reasons": ["looks like AAP/2 but breaks the grammar"]}
+    errors, warnings = validate_text(verbose, dictionary)
+    if errors:
+        return {"status": "aap-invalid", "auditable": False, "version": TEXT_VERSION, "errors": errors,
+                "warnings": warnings, "reasons": ["looks like AAP/2 but breaks the protocol"]}
+    return _valid_or_opaque(opaque_text_fields(verbose), warnings, TEXT_VERSION, verbose.get("content"))
+
+
+def opaque_text_fields(verbose):
+    """Like opaque_fields, for an AAP/2 message given as verbose."""
+    found = {}
+
+    def check(path, value, prose=False):
+        if isinstance(value, str):
+            reasons = free_text_reasons(value, prose=prose)
+            if reasons:
+                found[path] = reasons
+
+    for key in ("id", "from", "to", "reply_to"):
+        check(key, verbose.get(key))
+    params = verbose.get("params", {})
+    for key in ("target", "method", "out", "format"):
+        check(key, params.get(key))
+    for n, item in enumerate(params.get("evidence") or []):
+        check(f"ev[{n}]", item)
+    check("content", verbose.get("content"), prose=True)
     return found

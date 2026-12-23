@@ -1,148 +1,157 @@
-# AAP: Auditable Agent Protocol, version 1
+# AAP: Auditable Agent Protocol, version 2
 
-AAP is a closed dictionary of numeric codes plus a strict JSON shape for messages between
-agents. Its goals, in order:
+## Guiding principle
 
-1. **No ambiguity.** Every code has one written definition. A receiver never interprets
-   tone or wording.
-2. **Efficiency.** Codes and one-letter keys keep messages short.
-3. **Auditability.** Any person, or any agent that can read `dictionary.json`, decodes a
-   message exactly. Readability lives in the decoder, not in the wire message.
+**Practical and performant for agents, auditable and safe for humans: an auditable
+neuralese.** Every change to the protocol is judged by both halves:
 
-AAP does not decode codes that agents invent on their own, nor model activations. It
-prevents private codes by giving agents a shared one, and flags messages that leave it.
+- **For agents:** short messages, no ambiguity, one way to say each thing, nothing to
+  interpret.
+- **For humans:** any person reads a message without a decoder, any message can be checked
+  mechanically, and nothing travels that a person could not see.
 
-## Wire form
+A change that helps one half and hurts the other needs evidence (see `bench/results.md`).
 
-A message is one JSON object, serialized with no spaces and keys in the order below.
-Unknown keys are errors. A repeated key, at any depth, is MALFORMED (408): parsers keep only
-one of the values, so the raw text and the parsed message would say different things.
+AAP is a closed dictionary of words plus a strict one-line grammar. It does not decode
+codes that agents invent on their own, nor model activations. It prevents private codes by
+giving agents a shared vocabulary, and flags messages that leave it.
 
-| Key | Verbose name | Type | Rule |
-|---|---|---|---|
-| `v` | `version` | integer | Required. Dictionary version. |
-| `m` | `id` | string | Message id. Recommended: replies and audit logs point to it. |
-| `s` | `from` | string | Sender id. |
-| `d` | `to` | string | Receiver id. |
-| `r` | `reply_to` | string | Id of the message answered. Required for ACCEPT, REFUSE, DONE, FAIL, CANCEL, ERROR. |
-| `i` | `intent` | intent code | Required. |
-| `a` | `action` | action code | Required for REQUEST and QUERY. |
-| `p` | `params` | object | See below. |
-| `c` | `conditions` | list | Only on REQUEST. See below. |
-| `k` | `reason` | reason code | Required for REFUSE, FAIL, ERROR. |
-| `x` | `note` | string | Free text. Outside the protocol: always flagged for review. |
+## Message
 
-### Params (`p`)
+```
+AAP/2 REQ REVIEW id=m1 from=planner to=reviewer target="auth.py" focus=SECURITY if=SEVERITY>=3:STOP_DEPLOY
+```
 
-| Key | Verbose name | Type | Rule |
-|---|---|---|---|
-| `o` | `target` | string | What the action applies to: a file, service, ticket or query. Required on REQUEST when the action lists `target` in `requires`. |
-| `f` | `focus` | list of focus codes | Aspects to prioritize. No duplicates. |
-| `q` | `results` | object: field code (as string) → integer | Only on INFORM, DONE, FAIL. Values respect the field's `min`/`max`. |
-| `e` | `evidence` | list of strings | References that support the result, such as `file:line` or URLs. |
+A message is a **header line**, then optionally a **blank line** and a **content** block:
 
-### Conditions (`c`)
+```
+AAP/2 ASK id=a6 from=architect to=coordinator re=c3
 
-Each item is `{"w": [field, operator, integer], "a": action}`. Meaning: after performing the
-requested action, if its result field compares true, also perform action `a` on the **same
-target**. Operators: `>=`, `<=`, `==`, `!=`, `>`, `<`. Conditions run in list order. The
-receiver reports their outcome in its DONE message.
+What monthly budget can the first release count on?
+```
 
-## Code ranges
+### Header
 
-Each category has its own range, so a number alone tells its category.
+`AAP/2`, the intent word, the action word when there is one, then `key=value` pairs, all
+separated by exactly one space.
 
-| Range | Category | Use |
+- **Words.** Every upper-case word must be in `dictionary.json`, with one definition. An
+  unknown word is UNKNOWN_CODE (400). Words are the dictionary names, except REQUEST,
+  whose word is `REQ`.
+- **Keys.** Lower-case keys are the grammar below. An unknown key is MALFORMED (408), and
+  so is a repeated key, except `ev` and `if`, which repeat.
+- **Free values** (`target`, `method`, `out`, `format`, `ev`) are always in double quotes.
+  Inside, `\"` is a quote and `\\` a backslash; no other escape exists. At most 512
+  characters. Control characters, zero-width and bidirectional marks and any space other
+  than the plain space are INVALID_VALUE (402), because a person could not see them.
+- **Ids** (`id`, `from`, `to`, `re`) are bare: letters, digits and `. _ : -`, at most 64.
+- **Order.** Any order parses; the encoder writes the canonical order of the table, so one
+  message has one text.
+
+| Key | Value | Meaning |
 |---|---|---|
-| 1–99 | intent | What the message does: request, inform, accept, refuse, done, fail, query, cancel, error. |
-| 100–199 | action | The operation requested or reported. |
-| 200–299 | focus | Aspects to prioritize. |
-| 300–399 | field | Measurable results, usable in `q` and in conditions. |
-| 400–499 | reason | Why something was refused, failed or rejected. |
+| `id` | id | This message's id. Recommended: replies and audit logs point to it. |
+| `from`, `to` | id | Sender and receiver. |
+| `re` | id | The message this one answers. Required for ACCEPT, REFUSE, DONE, FAIL, CANCEL, ERROR, ASK, ANSWER. |
+| `target` | "quoted" | What the action applies to: a file, service, ticket or query. Required on REQ when the action requires it. |
+| `method` | "quoted" | The method or skill to apply. Only with APPLY, where it is required. |
+| `out` | "quoted" | The file APPLY writes. Only with APPLY. |
+| `format` | "quoted" | The format of the file written: required with PRODUCE, allowed with `out`. |
+| `focus` | WORD,WORD | Focus words, comma-separated, no duplicates. |
+| `FIELD` | integer | A result, such as `CONFIDENCE=70`. Only on INFORM, DONE, FAIL, ANSWER. Respects the field's `min` and `max`. |
+| `ev` | "quoted" | Evidence for a result, such as `file:line` or a URL. Repeats. |
+| `if` | FIELD op integer:ACTION | Only on REQ: after the action, if the result field compares true, also do ACTION on the same target. Operators: `>=`, `<=`, `==`, `!=`, `>`, `<`. Repeats; runs in order. |
+| `reason` | WORD | Reason word. Required for REFUSE, FAIL, ERROR. |
 
-The codes and their definitions are in `dictionary.json`. That file is the source of truth.
+### Content
 
-### CONFIDENCE (303)
+Prose for what the header cannot say: the question of an ASK, the answer of an ANSWER,
+the description of open work. It follows exactly one blank line, has at most 2,000
+characters, and may contain line breaks but no other invisible characters.
 
-CONFIDENCE is the sender's probability, in percent, that the reported result is correct:
-that someone who checks its `evidence` would confirm it. It is not effort, completeness, or
-a forecast that the result will survive later changes. A result resting on an assumption
-counts as correct when it is correct under that assumption; state the assumption in `note`.
-Send it only when you can estimate it, and use it in a condition only with that meaning,
-for example `[303, "<", 60]`: "if the result is more likely wrong than this threshold allows".
+Content is **unverified text**. The protocol checks its size, its characters and that it
+does not look like an encoding; it does not check its meaning. Decoders and the audit log
+label it as unverified (`unverified_content`). Anything the header can say goes in the
+header.
 
-Version 1 first said only "Sender's confidence in the result, in percent", which left the
-measure open. The scale and unit are unchanged, so this clarification keeps version 1.
+## Effects
+
+Each action declares what it may touch, in its `effect`:
+
+| Effect | Meaning |
+|---|---|
+| `read` | Reads the target and reports. Changes nothing. |
+| `write` | Creates or replaces only the files the message names (`target`, or `out` for APPLY). Changes nothing else. |
+| `change` | Changes the state of a system, a deployment or the work itself. |
+
+The validator enforces what the grammar can see: a `read` action cannot carry `out`. To
+analyze and also write a document, use APPLY with `out`, or PRODUCE.
 
 ## Conversation flow
 
 ```
-REQUEST ──► ACCEPT ──► DONE | FAIL
-        └─► REFUSE
-        └─► ERROR      (the request broke the protocol)
+REQ     ──► ACCEPT ──► DONE | FAIL
+        │      └─► ASK ──► ANSWER            (any number, before DONE or FAIL)
+        ├─► REFUSE
+        └─► ERROR        (the request broke the protocol)
 QUERY   ──► INFORM | REFUSE | ERROR
 CANCEL  (by the requester, any time before DONE)
 ```
 
-## Example
+ASK and ANSWER let the receiver of a request ask the requester for what it needs, without
+escalating to a human. `re` of an ASK names the request; `re` of an ANSWER names the ASK.
 
-Prose: "Review auth.py for security. If anything is high severity or worse, block its
-deployment."
+## Examples
 
-```json
-{"v":1,"m":"m1","s":"planner","d":"reviewer","i":1,"a":100,"p":{"o":"auth.py","f":[200]},"c":[{"w":[300,">=",3],"a":105}]}
-```
-
-Decoded:
+Review with a condition:
 
 ```
-[m1] planner → reviewer (dictionary v1)
-REQUEST (1) · REVIEW (100)
-  target: auth.py
-  focus: SECURITY (200)
-  IF SEVERITY (300) >= 3 → STOP_DEPLOY (105)
+AAP/2 REQ REVIEW id=m1 from=planner to=reviewer target="auth.py" focus=SECURITY if=SEVERITY>=3:STOP_DEPLOY
+AAP/2 DONE REVIEW id=m3 re=m1 target="auth.py" SEVERITY=3 FINDINGS_COUNT=2 ev="auth.py:42" ev="auth.py:88"
 ```
 
-Reply:
-
-```json
-{"v":1,"m":"m3","r":"m1","i":5,"a":100,"p":{"o":"auth.py","q":{"300":3,"301":2},"e":["auth.py:42","auth.py:88"]}}
-```
-
-## Example: handshake (hello world)
-
-To check that another agent is reachable, ask for its status and wait for an INFORM that
-answers it. Files: `examples/handshake-query.json`, `examples/handshake-reply.json`.
-
-```json
-{"v":1,"m":"m1","s":"agent-a","d":"agent-b","i":7,"a":112}
-{"v":1,"m":"m2","s":"agent-b","d":"agent-a","r":"m1","i":2,"a":112}
-```
+Open work: apply a method and write the result.
 
 ```
-[m1] agent-a → agent-b (dictionary v1)
-QUERY (7) · REPORT_STATUS (112)
+AAP/2 REQ APPLY id=c2 target="ideas/citizen-newsletter/README.md" method="business/decision-architecture" out="out/decision-model.md" format="markdown" focus=COST,CORRECTNESS
 
-[m2] agent-b → agent-a (dictionary v1)
-INFORM (2) · REPORT_STATUS (112)
-  reply to: m1
+Frame the main decision of building this.
 ```
 
-The traditional "Hello, world!" has no code, so it travels as a `note`
-(`examples/hello-world.json`). The message stays valid, and the note is flagged for review
-like any free text:
+Handshake (hello world): ask for the other agent's status and wait for the INFORM.
 
-```json
-{"v":1,"m":"m2","s":"agent-b","d":"agent-a","r":"m1","i":2,"a":112,"x":"Hello, world!"}
 ```
+AAP/2 QUERY REPORT_STATUS id=m1 from=agent-a to=agent-b
+AAP/2 INFORM REPORT_STATUS id=m2 from=agent-b to=agent-a re=m1
+
+Hello, world!
+```
+
+### CONFIDENCE
+
+CONFIDENCE is the sender's probability, in percent, that the reported result is correct:
+that someone who checks its evidence would confirm it. It is not effort, completeness, or a
+forecast that the result will survive later changes. A result resting on an assumption
+counts as correct when it is correct under that assumption; state the assumption in
+content. Use it in a condition only with that meaning, for example `if=CONFIDENCE<60:...`.
 
 ## Versioning
 
-- Codes are never reused or redefined. A changed meaning gets a new code.
-- Adding codes raises `version`. A receiver that lacks a version answers ERROR with
-  `VERSION_MISMATCH` (409) instead of guessing.
-- Add a code only when agents repeatedly need free text (`x`) for the same meaning; that is
-  the evidence that the dictionary has a gap.
+- A word or code is never reused or redefined. A changed meaning gets a new entry.
+- New entries carry `since` and raise `version`. A receiver that lacks a version answers
+  ERROR with VERSION_MISMATCH instead of guessing.
+- Add an entry only when agents repeatedly need content for the same meaning; that is the
+  evidence that the dictionary has a gap.
+
+## Version 1: the JSON form (still decoded)
+
+Version 1 messages are JSON objects with numeric codes, such as
+`{"v":1,"m":"m1","i":1,"a":100,"p":{"o":"auth.py","f":[200]}}`. The tools still decode,
+validate and detect them. Entries with `since: 2` (ASK, ANSWER, APPLY, PRODUCE) are not
+version 1 codes. Version 1 keys: `v` version, `m` id, `s` from, `d` to, `r` reply_to, `i`
+intent, `a` action, `p` params (`o` target, `f` focus, `q` results, `e` evidence), `c`
+conditions (`w` [field, operator, integer], `a` action), `k` reason, `x` note. A repeated
+key is MALFORMED. A note becomes content when a message is re-encoded as AAP/2.
 
 ## Detection of non-AAP messages
 
@@ -150,11 +159,10 @@ like any free text:
 without a shared dictionary), `natural-language` or `opaque` (looks like an invented code
 or an encoding).
 
-The `opaque` check also runs on the free text of a valid message: `note`, `target`,
-`evidence` and the ids. A valid envelope whose free text looks like base64, long hex or
-symbol shorthand is `opaque`, with `envelope_valid: true` and `opaque_fields` naming the
-fields, because an encoding there would otherwise pass as `aap-valid`. Paths, URLs, UUIDs
-and 40- or 64-character hex digests pass.
+The `opaque` check also runs on the free text of a valid message: content (note in version
+1), quoted values, evidence and ids. A valid message whose free text looks like base64,
+long hex or symbol shorthand is `opaque`, with `envelope_valid: true` and `opaque_fields`
+naming the fields. Paths, URLs, UUIDs and 40- or 64-character hex digests pass.
 
 The check is a heuristic. It cannot reveal meaning hidden in ordinary prose, and a sender
 can split an encoding into word-sized pieces to evade it.

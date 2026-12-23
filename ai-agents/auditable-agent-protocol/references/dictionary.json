@@ -1,6 +1,15 @@
 {
   "protocol": "AAP",
-  "version": 1,
+  "version": 2,
+  "forms": {
+    "1": "JSON with numeric codes (decoded for compatibility)",
+    "2": "AAP/2 text: one header line of words, optional content"
+  },
+  "effects": {
+    "read": "Reads the target and reports. Changes nothing.",
+    "write": "Creates or replaces only the files the message names (target, or out for APPLY). Changes nothing else.",
+    "change": "Changes the state of a system, a deployment or the work itself."
+  },
   "ranges": {
     "intent": [1, 99],
     "action": [100, 199],
@@ -9,7 +18,7 @@
     "reason": [400, 499]
   },
   "codes": {
-    "1":   {"category": "intent", "name": "REQUEST", "pt-BR": "PEDIDO", "definition": "Asks the receiver to perform the action. The receiver must answer with ACCEPT, REFUSE or ERROR."},
+    "1":   {"category": "intent", "name": "REQUEST", "pt-BR": "PEDIDO", "definition": "Asks the receiver to perform the action. The receiver must answer with ACCEPT, REFUSE or ERROR.", "word": "REQ"},
     "2":   {"category": "intent", "name": "INFORM", "pt-BR": "INFORMA", "definition": "States a fact or result. No action is expected from the receiver."},
     "3":   {"category": "intent", "name": "ACCEPT", "pt-BR": "ACEITA", "definition": "Commits to perform the request named in reply_to."},
     "4":   {"category": "intent", "name": "REFUSE", "pt-BR": "RECUSA", "definition": "Declines the request named in reply_to. Requires a reason."},
@@ -18,20 +27,24 @@
     "7":   {"category": "intent", "name": "QUERY", "pt-BR": "CONSULTA", "definition": "Asks for information about the action's target. The receiver answers with INFORM, REFUSE or ERROR."},
     "8":   {"category": "intent", "name": "CANCEL", "pt-BR": "CANCELA", "definition": "Withdraws the request named in reply_to. Work already done is not undone."},
     "9":   {"category": "intent", "name": "ERROR", "pt-BR": "ERRO", "definition": "Reports that the message named in reply_to broke the protocol. Requires a reason."},
+    "10":  {"category": "intent", "name": "ASK", "pt-BR": "PERGUNTA", "since": 2, "definition": "Asks the requester a question that the sender needs answered to continue the request named in reply_to. The question is in content. The receiver answers with ANSWER, REFUSE or ERROR."},
+    "11":  {"category": "intent", "name": "ANSWER", "pt-BR": "RESPOSTA", "since": 2, "definition": "Answers the ASK named in reply_to, in content and results. What content says is the sender's statement, not checked by the protocol."},
 
-    "100": {"category": "action", "name": "REVIEW", "pt-BR": "REVISAR", "definition": "Inspect the target and report findings. Changes nothing.", "requires": ["target"]},
-    "101": {"category": "action", "name": "IMPLEMENT", "pt-BR": "IMPLEMENTAR", "definition": "Create or change the target to add the described behavior.", "requires": ["target"]},
-    "102": {"category": "action", "name": "FIX", "pt-BR": "CORRIGIR", "definition": "Change the target to remove a known defect.", "requires": ["target"]},
-    "103": {"category": "action", "name": "TEST", "pt-BR": "TESTAR", "definition": "Run the tests of the target and report the result. Changes nothing.", "requires": ["target"]},
-    "104": {"category": "action", "name": "DEPLOY", "pt-BR": "IMPLANTAR", "definition": "Release the target to its environment.", "requires": ["target"]},
-    "105": {"category": "action", "name": "STOP_DEPLOY", "pt-BR": "PARAR_IMPLANTAÇÃO", "definition": "Block any pending or future deployment of the target until a later APPROVE. Does not roll back what is already deployed.", "requires": ["target"]},
-    "106": {"category": "action", "name": "ROLLBACK", "pt-BR": "REVERTER", "definition": "Return the deployed target to its previous released version.", "requires": ["target"]},
-    "107": {"category": "action", "name": "ANALYZE", "pt-BR": "ANALISAR", "definition": "Study the target and report conclusions with evidence. Changes nothing.", "requires": ["target"]},
-    "108": {"category": "action", "name": "SUMMARIZE", "pt-BR": "RESUMIR", "definition": "Produce a summary of the target. Changes nothing.", "requires": ["target"]},
-    "109": {"category": "action", "name": "SEARCH", "pt-BR": "BUSCAR", "definition": "Find items that match the target, which is a query string. Changes nothing.", "requires": ["target"]},
-    "110": {"category": "action", "name": "APPROVE", "pt-BR": "APROVAR", "definition": "Record approval of the target, lifting a STOP_DEPLOY on it.", "requires": ["target"]},
-    "111": {"category": "action", "name": "ESCALATE_TO_HUMAN", "pt-BR": "ESCALAR_PARA_HUMANO", "definition": "Pause the related work and ask a human to decide.", "requires": []},
-    "112": {"category": "action", "name": "REPORT_STATUS", "pt-BR": "INFORMAR_STATUS", "definition": "Report the current state of the target, or of the receiver when no target is given. Changes nothing.", "requires": []},
+    "100": {"category": "action", "name": "REVIEW", "pt-BR": "REVISAR", "definition": "Inspect the target and report findings. Changes nothing.", "requires": ["target"], "effect": "read"},
+    "101": {"category": "action", "name": "IMPLEMENT", "pt-BR": "IMPLEMENTAR", "definition": "Create or change the target to add the described behavior.", "requires": ["target"], "effect": "write"},
+    "102": {"category": "action", "name": "FIX", "pt-BR": "CORRIGIR", "definition": "Change the target to remove a known defect.", "requires": ["target"], "effect": "write"},
+    "103": {"category": "action", "name": "TEST", "pt-BR": "TESTAR", "definition": "Run the tests of the target and report the result. Changes nothing.", "requires": ["target"], "effect": "read"},
+    "104": {"category": "action", "name": "DEPLOY", "pt-BR": "IMPLANTAR", "definition": "Release the target to its environment.", "requires": ["target"], "effect": "change"},
+    "105": {"category": "action", "name": "STOP_DEPLOY", "pt-BR": "PARAR_IMPLANTAÇÃO", "definition": "Block any pending or future deployment of the target until a later APPROVE. Does not roll back what is already deployed.", "requires": ["target"], "effect": "change"},
+    "106": {"category": "action", "name": "ROLLBACK", "pt-BR": "REVERTER", "definition": "Return the deployed target to its previous released version.", "requires": ["target"], "effect": "change"},
+    "107": {"category": "action", "name": "ANALYZE", "pt-BR": "ANALISAR", "definition": "Study the target and report conclusions with evidence. Changes nothing.", "requires": ["target"], "effect": "read"},
+    "108": {"category": "action", "name": "SUMMARIZE", "pt-BR": "RESUMIR", "definition": "Produce a summary of the target. Changes nothing.", "requires": ["target"], "effect": "read"},
+    "109": {"category": "action", "name": "SEARCH", "pt-BR": "BUSCAR", "definition": "Find items that match the target, which is a query string. Changes nothing.", "requires": ["target"], "effect": "read"},
+    "110": {"category": "action", "name": "APPROVE", "pt-BR": "APROVAR", "definition": "Record approval of the target, lifting a STOP_DEPLOY on it.", "requires": ["target"], "effect": "change"},
+    "111": {"category": "action", "name": "ESCALATE_TO_HUMAN", "pt-BR": "ESCALAR_PARA_HUMANO", "definition": "Pause the related work and ask a human to decide.", "requires": [], "effect": "change"},
+    "112": {"category": "action", "name": "REPORT_STATUS", "pt-BR": "INFORMAR_STATUS", "definition": "Report the current state of the target, or of the receiver when no target is given. Changes nothing.", "requires": [], "effect": "read"},
+    "113": {"category": "action", "name": "APPLY", "pt-BR": "APLICAR", "since": 2, "effect": "write", "definition": "Apply the method or skill named in method to the target. Writes only the file named in out, when out is given; otherwise changes nothing.", "requires": ["target", "method"]},
+    "114": {"category": "action", "name": "PRODUCE", "pt-BR": "PRODUZIR", "since": 2, "effect": "write", "definition": "Create or replace the file named in target, in the format named in format. Changes nothing else.", "requires": ["target", "format"]},
 
     "200": {"category": "focus", "name": "SECURITY", "pt-BR": "SEGURANÇA", "definition": "Vulnerabilities, secrets, permissions and data exposure."},
     "201": {"category": "focus", "name": "PERFORMANCE", "pt-BR": "DESEMPENHO", "definition": "Speed, memory and resource use."},

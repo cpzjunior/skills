@@ -1,7 +1,51 @@
-# Benchmark results: prose, controlled vocabulary and AAP
+# Benchmark results: prose, AAP version 1 and AAP/2
 
-Date: 2026-12-23. Dictionary version 1. Reproduce the size table with `python bench/bench.py`
-and the interpretation totals with `python bench/score.py`.
+Reproduce the size table with `python bench/bench.py` and the phase 1 interpretation totals
+with `python bench/score.py`.
+
+## Version 2 (2026-12-23)
+
+AAP/2 replaced the numeric JSON form with one line of dictionary words, quoted free values
+and an optional content block, and added ASK, ANSWER, APPLY and PRODUCE. Same 17 real
+messages as phase 1 below; tokens are again **estimated** (characters / 4), because
+`tiktoken` still cannot download its encoding here.
+
+| Messages | Prose | AAP/1 | AAP/2, same messages | AAP/2, rewritten with the new words |
+|---|---:|---:|---:|---:|
+| Synthetic (6) | 143 | 104 (73%) | 95 (66%) | n/a |
+| Real (17; the rewrite needs 16) | 1,299 | 1,467 (113%) | 1,416 (109%) | 1,298 (100%) |
+
+- **Same messages:** each version 1 message converted one to one, its note becoming
+  content. AAP/2 is 3% to 9% smaller than AAP/1, because words and `key=value` replace
+  numeric codes, one-letter keys, braces and quotes.
+- **Rewritten:** the conversation as a version 2 agent would write it. APPLY carries the
+  method and the output path in the header instead of a note; ASK and ANSWER replace the
+  escalation, its refusal and the separate answer (c4 is no longer needed); the open
+  question left the DONE message for the ASK. The result is as long as the prose, with 10
+  of 16 messages carrying content (11 of 17 carried a note in version 1).
+- **Where the size is now:** content is 38% of the rewritten conversation and quoted paths
+  34%. No format shortens either, so further gains have to come from shorter content.
+- **Reference cost:** a person or agent reads AAP/2 without a decoder; `spec.md` (about
+  2,000 tokens) and `dictionary.json` (about 2,300) are needed to write or check messages,
+  not to read them. A version 1 reader needed both just to read.
+- **Interpretation was not re-measured** for AAP/2. Phase 1 found no misreadings in any
+  format, so the round would show little until it runs with other models or on longer
+  traffic.
+
+Against the guiding principle:
+
+| | Practical and performant for agents | Auditable and safe for humans |
+|---|---|---|
+| AAP/2 | Smallest AAP form: 66% of prose on short operational messages, 100% on the rewritten design task. Open work, questions and answers now have words, so the header says what used to hide in notes. | Readable without a decoder. Strict grammar, one canonical text per message, quoted values with no invisible characters, content capped and checked for encodings and logged as unverified, effects declared per action. |
+| AAP/1 | 73% and 113% of prose. | Needed the decoder to read; free text in notes was unchecked before phase 1. Still decoded for compatibility. |
+
+The rest of this file is the phase 1 benchmark, kept as the evidence for the change.
+
+# Phase 1: prose, controlled vocabulary and AAP version 1
+
+Date: 2026-12-23. Dictionary version 1. The controlled-vocabulary column came from
+`bench.py` as of commit 2cb628a; the current `bench.py` keeps the vocabulary only for
+`--glossary` and `--export`.
 
 ## Messages
 

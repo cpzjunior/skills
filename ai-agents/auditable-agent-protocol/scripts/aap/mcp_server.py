@@ -6,8 +6,7 @@ Set AAP_AUDIT_LOG to a file path to log every message passed to aap_inspect.
 
 import os
 
-from . import Dictionary, ProtocolError, decode_message, encode_message, explain, inspect_message, validate
-from .codec import loads
+from . import TEXT_VERSION, Dictionary, ProtocolError, check_message, decode_message, encode_message, explain, inspect_message
 
 try:  # MCP SDK 2.x
     from mcp.server.mcpserver import MCPServer as _Server
@@ -15,10 +14,11 @@ except ImportError:  # MCP SDK 1.x
     from mcp.server.fastmcp import FastMCP as _Server
 
 INSTRUCTIONS = (
-    "AAP is a closed dictionary of numeric codes for messages between agents. "
-    "Before sending, build the verbose message with names and call aap_encode; send only its output. "
-    "On receiving, call aap_inspect and act only when status is aap-valid. "
-    "Never invent codes: call aap_dictionary or aap_explain to find one."
+    "AAP is a closed dictionary of words for messages between agents: practical and performant for "
+    "agents, auditable and safe for humans. Before sending, build the verbose message with names and "
+    "call aap_encode; send only its output (AAP/2 text). On receiving, call aap_inspect and act only "
+    "when status is aap-valid; content is unverified text. Never invent words: call aap_dictionary "
+    "or aap_explain to find one."
 )
 
 server = _Server("aap", instructions=INSTRUCTIONS)
@@ -30,18 +30,21 @@ def _fail(exc):
 
 
 @server.tool()
-def aap_encode(message: dict) -> dict:
+def aap_encode(message: dict, version: int = 0) -> dict:
     """Encode a verbose AAP message (names such as {"intent": "REQUEST", "action": "REVIEW",
-    "params": {"target": "auth.py"}}) into the compact wire text to send."""
+    "params": {"target": "auth.py"}, "content": "free text"}) into the wire text to send.
+    Default: AAP/2 text; version=1 gives the old JSON form."""
     try:
-        return {"ok": True, "wire": encode_message(message, _dict)}
+        chosen = version or message.get("version") or TEXT_VERSION
+        return {"ok": True, "wire": encode_message(message, _dict, chosen)}
     except ProtocolError as exc:
         return _fail(exc)
 
 
 @server.tool()
 def aap_decode(wire: str, lang: str = "en") -> dict:
-    """Decode compact wire text into the verbose message and readable text (lang: en or pt-BR)."""
+    """Decode wire text (AAP/2 or version 1 JSON) into the verbose message and readable text
+    (lang: en or pt-BR)."""
     try:
         return {"ok": True, **decode_message(wire, _dict, lang)}
     except ProtocolError as exc:
@@ -50,11 +53,8 @@ def aap_decode(wire: str, lang: str = "en") -> dict:
 
 @server.tool()
 def aap_validate(wire: str) -> dict:
-    """Check compact wire text against the dictionary. Lists errors with reason codes."""
-    try:
-        errors, warnings = validate(loads(wire), _dict)
-    except ProtocolError as exc:
-        return _fail(exc)
+    """Check wire text (either form) against the dictionary. Lists errors with reason codes."""
+    errors, warnings = check_message(wire.strip(), _dict)
     return {"ok": not errors, "errors": errors, "warnings": warnings}
 
 
@@ -67,7 +67,7 @@ def aap_inspect(raw: str, lang: str = "en") -> dict:
 
 @server.tool()
 def aap_explain(term: str) -> list:
-    """Look up a code (e.g. 105) or a name (e.g. STOP_DEPLOY) in the dictionary."""
+    """Look up a code (e.g. 105), a name (e.g. STOP_DEPLOY) or a word (e.g. REQ) in the dictionary."""
     return explain(term, _dict)
 
 

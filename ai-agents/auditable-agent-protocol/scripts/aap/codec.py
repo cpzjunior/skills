@@ -3,8 +3,10 @@ wire form (codes, for transmission). Both directions are exact: decode(encode(x)
 """
 
 import json
+import re
+import unicodedata
 
-from .dictionary import Dictionary
+from .dictionary import JSON_FORM_VERSION, Dictionary
 from .validator import CONDITION_KEYS, MESSAGE_KEYS, PARAM_KEYS, validate
 
 MESSAGE_NAMES = {
@@ -49,7 +51,7 @@ def encode(verbose, dictionary=None):
         elif key == "c":
             value = _encode_conditions(value, d, errors)
         compact[key] = value
-    compact.setdefault("v", d.version)
+    compact.setdefault("v", JSON_FORM_VERSION)
     if errors:
         raise ProtocolError(errors)
     compact = canonical(compact)
@@ -195,3 +197,302 @@ def _decode_params(params, d):
 
 def _malformed(d, path, message):
     return {"reason": d.by_name["reason"]["MALFORMED"], "path": path, "message": message}
+
+
+# --------------------------------------------------------------------------------------
+# AAP/2: the text form. One header line of dictionary words and key=value pairs, then an
+# optional blank line and a content block of prose.
+#
+#   AAP/2 REQ REVIEW id=m1 target="auth.py" focus=SECURITY if=SEVERITY>=3:STOP_DEPLOY
+#
+# Upper-case words must be in the dictionary. Lower-case keys are the grammar below. Free
+# values (paths, methods, formats, evidence) are always quoted; ids are bare.
+# --------------------------------------------------------------------------------------
+
+TEXT_VERSION = 2
+TEXT_PREFIX = f"AAP/{TEXT_VERSION}"
+ID_VALUE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$")
+INT_VALUE = re.compile(r"^-?\d{1,12}$")
+UPPER_WORD = re.compile(r"^[A-Z][A-Z0-9_]*$")
+CONDITION = re.compile(r"^([A-Z][A-Z0-9_]*)(>=|<=|==|!=|>|<)(-?\d{1,12}):([A-Z][A-Z0-9_]*)$")
+MAX_VALUE = 512
+MAX_CONTENT = 2000
+
+ID_KEYS = {"id": "id", "from": "from", "to": "to", "re": "reply_to"}
+QUOTED_PARAMS = {"target": "target", "method": "method", "out": "out", "format": "format"}
+REPEATABLE = {"ev", "if"}
+PARAM_ORDER = ("target", "method", "out", "format", "focus", "results", "evidence")
+TEXT_KEYS = ("version", "id", "from", "to", "reply_to", "intent", "action", "params",
+             "conditions", "reason", "content")
+
+
+def bad_characters(text, allow_newline=False):
+    """Characters a person could not see or would misread: control, format (zero-width,
+    bidi overrides), private-use, surrogate, and separators other than the plain space."""
+    found = []
+    for ch in text:
+        if ch == " " or (allow_newline and ch == "\n"):
+            continue
+        cat = unicodedata.category(ch)
+        if cat in ("Cc", "Cf", "Co", "Cs", "Cn", "Zl", "Zp", "Zs"):
+            found.append(f"U+{ord(ch):04X}")
+    return found
+
+
+def _issue(d, reason, path, message):
+    return {"reason": d.by_name["reason"][reason], "path": path, "message": message}
+
+
+def _split_header(line, d, errors):
+    """Header line -> list of (key or None, value, quoted). Lexical errors go to errors."""
+    tokens, i, n = [], 0, len(line)
+    while i < n:
+        if line[i] == " ":
+            errors.append(_issue(d, "MALFORMED", f"col {i}", "words are separated by exactly one space"))
+            i += 1
+            continue
+        start = i
+        while i < n and line[i] not in " =":
+            i += 1
+        if i < n and line[i] == "=":
+            key = line[start:i]
+            i += 1
+            if i < n and line[i] == '"':
+                i += 1
+                buf, closed = [], False
+                while i < n:
+                    ch = line[i]
+                    if ch == "\\":
+                        if i + 1 < n and line[i + 1] in '"\\':
+                            buf.append(line[i + 1])
+                            i += 2
+                            continue
+                        errors.append(_issue(d, "MALFORMED", key, 'only \\" and \\\\ are escapes'))
+                        i += 1
+                        continue
+                    if ch == '"':
+                        closed = True
+                        i += 1
+                        break
+                    buf.append(ch)
+                    i += 1
+                if not closed:
+                    errors.append(_issue(d, "MALFORMED", key, "quoted value is not closed"))
+                tokens.append((key, "".join(buf), True))
+            else:
+                vstart = i
+                while i < n and line[i] != " ":
+                    i += 1
+                tokens.append((key, line[vstart:i], False))
+        else:
+            tokens.append((None, line[start:i], False))
+        if i < n:
+            if line[i] != " ":
+                errors.append(_issue(d, "MALFORMED", f"col {i}", "expected a space after a value"))
+                while i < n and line[i] != " ":
+                    i += 1
+            if i < n:
+                i += 1
+                if i == n:
+                    errors.append(_issue(d, "MALFORMED", f"col {i}", "trailing space"))
+    return tokens
+
+
+def parse_text(text, dictionary=None):
+    """AAP/2 text -> verbose dict with dictionary names. Raises ProtocolError on any
+    lexical error or unknown word; semantic rules are checked by validate_text."""
+    d = dictionary or Dictionary.load()
+    errors = []
+    if not isinstance(text, str):
+        raise ProtocolError([_issue(d, "MALFORMED", "$", "an AAP/2 message is text")])
+    header, sep, rest = text.partition("\n")
+    content = None
+    if sep and rest.strip("\n"):
+        if not rest.startswith("\n"):
+            errors.append(_issue(d, "MALFORMED", "content", "a blank line must separate the header from content"))
+        content = rest[1:].rstrip("\n")
+        if content.startswith("\n"):
+            errors.append(_issue(d, "MALFORMED", "content", "exactly one blank line separates header and content"))
+    tokens = _split_header(header, d, errors)
+    if not tokens or tokens[0] != (None, TEXT_PREFIX, False):
+        found = tokens[0][1] if tokens else ""
+        reason = "VERSION_MISMATCH" if found.startswith("AAP/") else "MALFORMED"
+        raise ProtocolError([_issue(d, reason, "$", f"message must start with {TEXT_PREFIX}, found {found!r}")])
+
+    verbose = {"version": TEXT_VERSION}
+    words = []
+    pos = 1
+    while pos < len(tokens) and tokens[pos][0] is None:
+        words.append(tokens[pos][1])
+        pos += 1
+    if not words:
+        errors.append(_issue(d, "MISSING_FIELD", "intent", "the intent word follows AAP/2"))
+    elif len(words) > 2:
+        errors.append(_issue(d, "MALFORMED", "header", "only an intent and an action come before key=value pairs"))
+    if words:
+        code = d.from_word(words[0], "intent")
+        if code is None:
+            errors.append(_issue(d, "UNKNOWN_CODE", "intent", f"{words[0]!r} is not an intent word"))
+        else:
+            verbose["intent"] = d.entry(code)["name"]
+    if len(words) >= 2:
+        code = d.from_word(words[1], "action")
+        if code is None:
+            errors.append(_issue(d, "UNKNOWN_CODE", "action", f"{words[1]!r} is not an action word"))
+        else:
+            verbose["action"] = d.entry(code)["name"]
+
+    params, conditions, seen = {}, [], set()
+    for key, value, quoted in tokens[pos:]:
+        if key is None:
+            errors.append(_issue(d, "MALFORMED", value, "a bare word after key=value pairs"))
+            continue
+        if key in seen and key not in REPEATABLE:
+            errors.append(_issue(d, "MALFORMED", key, f"duplicate key '{key}'"))
+            continue
+        seen.add(key)
+        if key in ID_KEYS:
+            if quoted or not ID_VALUE.match(value):
+                errors.append(_issue(d, "INVALID_VALUE", key, "ids are bare: letters, digits, . _ : - (max 64)"))
+            else:
+                verbose[ID_KEYS[key]] = value
+        elif key in QUOTED_PARAMS or key == "ev":
+            if not quoted:
+                errors.append(_issue(d, "MALFORMED", key, f"{key} takes a quoted value"))
+            elif key == "ev":
+                params.setdefault("evidence", []).append(value)
+            else:
+                params[QUOTED_PARAMS[key]] = value
+        elif key == "focus":
+            names = []
+            for word in value.split(",") if value else [""]:
+                code = d.from_word(word, "focus")
+                if code is None:
+                    errors.append(_issue(d, "UNKNOWN_CODE", "focus", f"{word!r} is not a focus word"))
+                else:
+                    names.append(d.entry(code)["name"])
+            params["focus"] = names
+        elif key == "if":
+            m = CONDITION.match(value)
+            if not m:
+                errors.append(_issue(d, "INVALID_VALUE", "if", "condition is FIELD<op>integer:ACTION"))
+                continue
+            field, op, number, action = m.groups()
+            fcode, acode = d.from_word(field, "field"), d.from_word(action, "action")
+            if fcode is None:
+                errors.append(_issue(d, "UNKNOWN_CODE", "if", f"{field!r} is not a field word"))
+            if acode is None:
+                errors.append(_issue(d, "UNKNOWN_CODE", "if", f"{action!r} is not an action word"))
+            if fcode is not None and acode is not None:
+                conditions.append({"when": [d.entry(fcode)["name"], op, int(number)], "do": d.entry(acode)["name"]})
+        elif key == "reason":
+            code = d.from_word(value, "reason")
+            if quoted or code is None:
+                errors.append(_issue(d, "UNKNOWN_CODE", "reason", f"{value!r} is not a reason word"))
+            else:
+                verbose["reason"] = d.entry(code)["name"]
+        elif UPPER_WORD.match(key):
+            code = d.from_word(key, "field")
+            if code is None:
+                errors.append(_issue(d, "UNKNOWN_CODE", key, f"{key!r} is not a field word"))
+            elif quoted or not INT_VALUE.match(value):
+                errors.append(_issue(d, "INVALID_VALUE", key, f"{key} takes an integer"))
+            else:
+                params.setdefault("results", {})[d.entry(code)["name"]] = int(value)
+        else:
+            errors.append(_issue(d, "MALFORMED", key, f"unknown key '{key}'"))
+    if params:
+        verbose["params"] = params
+    if conditions:
+        verbose["conditions"] = conditions
+    if content is not None:
+        verbose["content"] = content
+    if errors:
+        raise ProtocolError(errors)
+    return {k: verbose[k] for k in TEXT_KEYS if k in verbose}
+
+
+def _quote(value):
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def format_text(verbose, dictionary=None):
+    """Canonical AAP/2 text of a valid verbose message (names). One message, one text."""
+    d = dictionary or Dictionary.load()
+    parts = [TEXT_PREFIX, d.word(d.by_name["intent"][verbose["intent"]])]
+    if "action" in verbose:
+        parts.append(d.word(d.by_name["action"][verbose["action"]]))
+    for key, name in ID_KEYS.items():
+        if name in verbose:
+            parts.append(f"{key}={verbose[name]}")
+    p = verbose.get("params", {})
+    for key in ("target", "method", "out", "format"):
+        if key in p:
+            parts.append(f"{key}={_quote(p[key])}")
+    if "focus" in p:
+        parts.append("focus=" + ",".join(d.word(d.by_name["focus"][n]) for n in p["focus"]))
+    for name, value in sorted(p.get("results", {}).items(), key=lambda kv: d.by_name["field"][kv[0]]):
+        parts.append(f"{d.word(d.by_name['field'][name])}={value}")
+    for item in p.get("evidence", []):
+        parts.append(f"ev={_quote(item)}")
+    for cond in verbose.get("conditions", []):
+        field, op, number = cond["when"]
+        parts.append(f"if={d.word(d.by_name['field'][field])}{op}{number}:{d.word(d.by_name['action'][cond['do']])}")
+    if "reason" in verbose:
+        parts.append(f"reason={d.word(d.by_name['reason'][verbose['reason']])}")
+    text = " ".join(parts)
+    if verbose.get("content"):
+        text += "\n\n" + verbose["content"]
+    return text
+
+
+def normalize_text_verbose(verbose, dictionary=None):
+    """Verbose input (names, words or codes; `note` accepted as `content`) -> canonical
+    verbose with names. Unknown entries are left as given for the validator to report."""
+    d = dictionary or Dictionary.load()
+    out = {}
+    for key, value in verbose.items():
+        if key == "note":
+            key = "content"
+        if key in ("intent", "action", "reason"):
+            code = d.to_code(value, key)
+            value = d.entry(code)["name"] if code is not None else value
+        elif key == "params" and isinstance(value, dict):
+            value = dict(value)
+            if isinstance(value.get("focus"), list):
+                value["focus"] = [d.entry(c)["name"] if (c := d.to_code(f, "focus")) is not None else f
+                                  for f in value["focus"]]
+            if isinstance(value.get("results"), dict):
+                value["results"] = {(d.entry(c)["name"] if (c := d.to_code(k, "field")) is not None else k): v
+                                    for k, v in value["results"].items()}
+            value = {k: value[k] for k in PARAM_ORDER if k in value} | {k: v for k, v in value.items() if k not in PARAM_ORDER}
+        elif key == "conditions" and isinstance(value, list):
+            conds = []
+            for cond in value:
+                if isinstance(cond, dict) and isinstance(cond.get("when"), list) and len(cond["when"]) == 3:
+                    f = d.to_code(cond["when"][0], "field")
+                    a = d.to_code(cond.get("do"), "action")
+                    cond = dict(cond, when=[d.entry(f)["name"] if f is not None else cond["when"][0],
+                                            cond["when"][1], cond["when"][2]],
+                                do=d.entry(a)["name"] if a is not None else cond.get("do"))
+                conds.append(cond)
+            value = conds
+        out[key] = value
+    out["version"] = TEXT_VERSION
+    return {k: out[k] for k in TEXT_KEYS if k in out} | {k: v for k, v in out.items() if k not in TEXT_KEYS}
+
+
+def encode_text(verbose, dictionary=None):
+    """Verbose dict -> validated canonical AAP/2 text. Raises ProtocolError."""
+    from .validator import validate_text
+    d = dictionary or Dictionary.load()
+    if not isinstance(verbose, dict):
+        raise ProtocolError([_malformed(d, "$", "message must be a JSON object")])
+    canonical_verbose = normalize_text_verbose(verbose, d)
+    errors, warnings = validate_text(canonical_verbose, d)
+    if errors:
+        raise ProtocolError(errors, warnings)
+    text = format_text(canonical_verbose, d)
+    if parse_text(text, d) != canonical_verbose:  # guard: the text must say exactly the verbose
+        raise ProtocolError([_malformed(d, "$", "text form does not round-trip")])
+    return text

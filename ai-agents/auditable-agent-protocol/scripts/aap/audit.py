@@ -16,6 +16,10 @@ def append(path, raw, detection, verbose=None, text=None):
         "errors": detection.get("errors", []),
         "warnings": detection.get("warnings", []),
     }
+    if detection.get("version"):
+        entry["version"] = detection["version"]
+    if detection.get("unverified_content") is not None:
+        entry["unverified_content"] = detection["unverified_content"]
     with open(path, "a", encoding="utf-8") as fh:
         fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
     return entry

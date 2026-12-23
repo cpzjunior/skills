@@ -5,10 +5,14 @@ from .codec import decode
 LABELS = {
     "en": {"target": "target", "focus": "focus", "results": "results", "evidence": "evidence",
            "if": "IF", "reply_to": "reply to", "reason": "reason",
-           "note": "note (free text, not covered by the protocol)", "version": "dictionary v"},
+           "note": "note (free text, not covered by the protocol)", "version": "dictionary v",
+           "method": "method", "out": "writes", "format": "format",
+           "content": "content (unverified text: the protocol checks its form, not its meaning)"},
     "pt-BR": {"target": "alvo", "focus": "foco", "results": "resultados", "evidence": "evidências",
               "if": "SE", "reply_to": "responde a", "reason": "motivo",
-              "note": "nota (texto livre, fora do protocolo)", "version": "dicionário v"},
+              "note": "nota (texto livre, fora do protocolo)", "version": "dicionário v",
+              "method": "método", "out": "escreve", "format": "formato",
+              "content": "conteúdo (texto não verificado: o protocolo confere a forma, não o sentido)"},
 }
 
 
@@ -50,4 +54,45 @@ def render(compact, dictionary, lang="en"):
         lines.append(f"  {t['reason']}: {n(compact['k'])}")
     if "x" in compact:
         lines.append(f"  {t['note']}: {compact['x']}")
+    return "\n".join(lines)
+
+
+def render_text(verbose, dictionary, lang="en"):
+    """Readable text of a valid AAP/2 message given as canonical verbose (names)."""
+    d = dictionary
+    t = LABELS.get(lang, LABELS["en"])
+
+    def n(category, name):
+        return d.name(d.by_name[category][name], lang)
+
+    header = []
+    if "id" in verbose:
+        header.append(f"[{verbose['id']}]")
+    if "from" in verbose or "to" in verbose:
+        header.append(f"{verbose.get('from', '?')} → {verbose.get('to', '?')}")
+    header.append(f"(AAP/{verbose['version']})")
+    head = n("intent", verbose["intent"])
+    if "action" in verbose:
+        head += " · " + n("action", verbose["action"])
+    lines = [" ".join(header), head]
+    p = verbose.get("params", {})
+    for key in ("target", "method", "out", "format"):
+        if key in p:
+            lines.append(f"  {t[key]}: {p[key]}")
+    if "focus" in p:
+        lines.append(f"  {t['focus']}: " + ", ".join(n("focus", f) for f in p["focus"]))
+    if "results" in p:
+        lines.append(f"  {t['results']}: " + ", ".join(f"{n('field', k)} = {v}" for k, v in p["results"].items()))
+    if "evidence" in p:
+        lines.append(f"  {t['evidence']}: " + ", ".join(p["evidence"]))
+    for cond in verbose.get("conditions", []):
+        field, op, value = cond["when"]
+        lines.append(f"  {t['if']} {n('field', field)} {op} {value} → {n('action', cond['do'])}")
+    if "reply_to" in verbose:
+        lines.append(f"  {t['reply_to']}: {verbose['reply_to']}")
+    if "reason" in verbose:
+        lines.append(f"  {t['reason']}: {n('reason', verbose['reason'])}")
+    if "content" in verbose:
+        lines.append(f"  {t['content']}:")
+        lines.extend("    " + line for line in verbose["content"].split("\n"))
     return "\n".join(lines)

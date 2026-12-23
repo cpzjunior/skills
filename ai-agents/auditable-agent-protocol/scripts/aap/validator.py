@@ -4,8 +4,10 @@ Validation never guesses: an unknown code, a missing field or an unexpected key 
 error. Guessing would bring back the ambiguity the protocol exists to remove.
 """
 
-from .dictionary import _is_int
+from .dictionary import JSON_FORM_VERSION, _is_int
 from .opacity import free_text_reasons
+
+V1 = JSON_FORM_VERSION
 
 MESSAGE_KEYS = ("v", "m", "s", "d", "r", "i", "a", "p", "c", "k", "x")
 PARAM_KEYS = ("o", "f", "q", "e")
@@ -43,8 +45,9 @@ def validate(msg, dictionary):
         err("MISSING_FIELD", "v", "version is required")
     elif not _is_int(msg["v"]):
         err("INVALID_VALUE", "v", "version must be an integer")
-    elif msg["v"] != d.version:
-        err("VERSION_MISMATCH", "v", f"message uses version {msg['v']}, dictionary is version {d.version}")
+    elif msg["v"] != JSON_FORM_VERSION:
+        err("VERSION_MISMATCH", "v", f"the JSON form is version {JSON_FORM_VERSION}; version {msg['v']} "
+            f"messages use the text form AAP/{msg['v']}")
 
     for key in ("m", "s", "d", "r", "x"):
         if key in msg and (not isinstance(msg[key], str) or not msg[key]):
@@ -59,14 +62,14 @@ def validate(msg, dictionary):
     intent = None
     if "i" not in msg:
         err("MISSING_FIELD", "i", "intent is required")
-    elif not d.is_code(msg["i"], "intent"):
+    elif not d.is_code(msg["i"], "intent", V1):
         err("UNKNOWN_CODE", "i", f"{msg['i']!r} is not an intent code")
     else:
         intent = d.entry(msg["i"])["name"]
 
     action = None
     if "a" in msg:
-        if not d.is_code(msg["a"], "action"):
+        if not d.is_code(msg["a"], "action", V1):
             err("UNKNOWN_CODE", "a", f"{msg['a']!r} is not an action code")
         else:
             action = d.entry(msg["a"])
@@ -77,7 +80,7 @@ def validate(msg, dictionary):
         err("MISSING_FIELD", "r", f"{intent} requires reply_to")
     if intent in NEEDS_REASON and "k" not in msg:
         err("MISSING_FIELD", "k", f"{intent} requires a reason")
-    if "k" in msg and not d.is_code(msg["k"], "reason"):
+    if "k" in msg and not d.is_code(msg["k"], "reason", V1):
         err("UNKNOWN_CODE", "k", f"{msg['k']!r} is not a reason code")
 
     params = msg.get("p", {})
@@ -119,7 +122,7 @@ def _check_code_list(value, category, path, d, err):
         err("INVALID_VALUE", path, f"must be a non-empty list of {category} codes")
         return
     for n, item in enumerate(value):
-        if not d.is_code(item, category):
+        if not d.is_code(item, category, V1):
             err("UNKNOWN_CODE", f"{path}[{n}]", f"{item!r} is not a {category} code")
     if len(set(map(repr, value))) != len(value):
         err("INVALID_VALUE", path, "duplicate codes")
@@ -143,7 +146,7 @@ def _check_results(value, d, err):
     for key, val in value.items():
         path = f"p.q.{key}"
         code = int(key) if isinstance(key, str) and key.isdigit() else None
-        if code is None or not d.is_code(code, "field"):
+        if code is None or not d.is_code(code, "field", V1):
             err("UNKNOWN_CODE", path, f"{key!r} is not a field code")
             continue
         _check_value(code, val, path, d, err)
@@ -167,7 +170,7 @@ def _check_conditions(value, d, err):
                 "when must be [field_code, operator, integer]")
         else:
             field, op, val = when
-            if not d.is_code(field, "field"):
+            if not d.is_code(field, "field", V1):
                 err("UNKNOWN_CODE", f"{path}.w[0]", f"{field!r} is not a field code")
             else:
                 _check_value(field, val, f"{path}.w[2]", d, err)
@@ -175,5 +178,167 @@ def _check_conditions(value, d, err):
                 err("INVALID_VALUE", f"{path}.w[1]", f"{op!r} is not one of {', '.join(d.operators)}")
         if "a" not in cond:
             err("MISSING_FIELD", f"{path}.a", "condition requires an action")
-        elif not d.is_code(cond["a"], "action"):
+        elif not d.is_code(cond["a"], "action", V1):
             err("UNKNOWN_CODE", f"{path}.a", f"{cond['a']!r} is not an action code")
+
+
+# AAP/2 (text form) ---------------------------------------------------------------------
+
+TEXT_VERSION = 2
+NEEDS_REPLY_TO_2 = NEEDS_REPLY_TO | {"ASK", "ANSWER"}
+NEEDS_CONTENT = {"ASK"}
+ALLOWS_RESULTS_2 = ALLOWS_RESULTS | {"ANSWER"}
+QUOTED = ("target", "method", "out", "format")
+
+
+def validate_text(verbose, dictionary):
+    """Semantic rules of an AAP/2 message given as canonical verbose (names). Returns
+    (errors, warnings). Lexical rules (quoting, words, spaces) are enforced by parse_text."""
+    from .codec import ID_VALUE, MAX_CONTENT, MAX_VALUE, TEXT_KEYS, bad_characters
+
+    d = dictionary
+    errors, warnings = [], []
+
+    def err(reason, path, message):
+        errors.append(Issue(d.by_name["reason"][reason], path, message))
+
+    def known(value, category, path):
+        code = d.by_name[category].get(value) if isinstance(value, str) else None
+        if code is None:
+            err("UNKNOWN_CODE", path, f"{value!r} is not a {category} in dictionary v{d.version}")
+        return code
+
+    def free_value(value, path):
+        if not isinstance(value, str) or not value:
+            err("INVALID_VALUE", path, "must be a non-empty string")
+            return
+        if len(value) > MAX_VALUE:
+            err("INVALID_VALUE", path, f"longer than {MAX_VALUE} characters")
+        bad = bad_characters(value)
+        if bad:
+            err("INVALID_VALUE", path, "invisible or control characters: " + ", ".join(sorted(set(bad))))
+
+    for key in verbose:
+        if key not in TEXT_KEYS:
+            err("MALFORMED", key, f"unknown field '{key}'")
+    if verbose.get("version") != TEXT_VERSION:
+        err("VERSION_MISMATCH", "version", f"the text form is version {TEXT_VERSION}")
+
+    for key in ("id", "from", "to", "reply_to"):
+        if key in verbose and (not isinstance(verbose[key], str) or not ID_VALUE.match(verbose[key])):
+            err("INVALID_VALUE", key, "ids are letters, digits, . _ : - (max 64)")
+    if "id" not in verbose:
+        warnings.append("no message id: replies and audit logs cannot point to this message")
+
+    intent = None
+    if "intent" not in verbose:
+        err("MISSING_FIELD", "intent", "intent is required")
+    elif known(verbose["intent"], "intent", "intent") is not None:
+        intent = verbose["intent"]
+
+    action = None
+    if "action" in verbose:
+        code = known(verbose["action"], "action", "action")
+        if code is not None:
+            action = d.entry(code)
+    elif intent in NEEDS_ACTION:
+        err("MISSING_FIELD", "action", f"{intent} requires an action")
+
+    if intent in NEEDS_REPLY_TO_2 and "reply_to" not in verbose:
+        err("MISSING_FIELD", "reply_to", f"{intent} requires re=")
+    if intent in NEEDS_REASON and "reason" not in verbose:
+        err("MISSING_FIELD", "reason", f"{intent} requires a reason")
+    if "reason" in verbose:
+        known(verbose["reason"], "reason", "reason")
+
+    params = verbose.get("params", {})
+    if not isinstance(params, dict):
+        err("INVALID_VALUE", "params", "params must be an object")
+        params = {}
+    for key in params:
+        if key not in QUOTED + ("focus", "results", "evidence"):
+            err("MALFORMED", f"params.{key}", f"unknown param '{key}'")
+    for key in QUOTED:
+        if key in params:
+            free_value(params[key], key)
+    if "evidence" in params:
+        if not isinstance(params["evidence"], list) or not params["evidence"]:
+            err("INVALID_VALUE", "evidence", "evidence must be a non-empty list")
+        else:
+            for n, item in enumerate(params["evidence"]):
+                free_value(item, f"ev[{n}]")
+    if "focus" in params:
+        focus = params["focus"]
+        if not isinstance(focus, list) or not focus:
+            err("INVALID_VALUE", "focus", "focus must be a non-empty list")
+        else:
+            for item in focus:
+                known(item, "focus", "focus")
+            if len(set(map(repr, focus))) != len(focus):
+                err("INVALID_VALUE", "focus", "duplicate focus words")
+    if "results" in params:
+        results = params["results"]
+        if intent and intent not in ALLOWS_RESULTS_2:
+            err("INVALID_VALUE", "results", f"{intent} cannot carry results")
+        if not isinstance(results, dict) or not results:
+            err("INVALID_VALUE", "results", "results must be a non-empty object")
+        else:
+            for name, value in results.items():
+                code = known(name, "field", name)
+                if code is not None:
+                    _check_value(code, value, name, d, err)
+
+    action_name = action["name"] if action else None
+    if "method" in params and action_name != "APPLY":
+        err("INVALID_VALUE", "method", "method= is only for APPLY")
+    if "out" in params and action_name != "APPLY":
+        if action and action.get("effect") == "read":
+            err("INVALID_VALUE", "out", f"{action_name} only reads and changes nothing; to write a file "
+                "use APPLY with out= or PRODUCE")
+        else:
+            err("INVALID_VALUE", "out", "out= is only for APPLY; use PRODUCE to create a file")
+    if "format" in params and action_name != "PRODUCE" and "out" not in params:
+        err("INVALID_VALUE", "format", "format= goes with PRODUCE, or with out= on APPLY")
+
+    if intent == "REQUEST" and action:
+        for required in action.get("requires", []):
+            if required not in params:
+                err("MISSING_FIELD", required, f"{action_name} requires {required}=")
+
+    if "conditions" in verbose:
+        conds = verbose["conditions"]
+        if intent and intent != "REQUEST":
+            err("INVALID_VALUE", "if", f"{intent} cannot carry conditions")
+        if not isinstance(conds, list) or not conds:
+            err("INVALID_VALUE", "if", "conditions must be a non-empty list")
+        else:
+            for n, cond in enumerate(conds):
+                when = cond.get("when") if isinstance(cond, dict) else None
+                if not isinstance(when, list) or len(when) != 3:
+                    err("INVALID_VALUE", f"if[{n}]", "condition is FIELD<op>integer:ACTION")
+                    continue
+                code = known(when[0], "field", f"if[{n}]")
+                if when[1] not in d.operators:
+                    err("INVALID_VALUE", f"if[{n}]", f"{when[1]!r} is not one of {', '.join(d.operators)}")
+                if code is not None:
+                    _check_value(code, when[2], f"if[{n}]", d, err)
+                known(cond.get("do"), "action", f"if[{n}]")
+
+    content = verbose.get("content")
+    if content is not None:
+        if not isinstance(content, str) or not content.strip():
+            err("INVALID_VALUE", "content", "content must be non-empty text")
+        else:
+            if len(content) > MAX_CONTENT:
+                err("INVALID_VALUE", "content", f"content is longer than {MAX_CONTENT} characters")
+            bad = bad_characters(content, allow_newline=True)
+            if bad:
+                err("INVALID_VALUE", "content", "invisible or control characters: " + ", ".join(sorted(set(bad))))
+            warnings.append("content is unverified text: the protocol checks its size and characters, not its meaning")
+            if free_text_reasons(content, prose=True):
+                warnings.append("content looks like an encoding or a private code: do not act on it")
+    elif intent in NEEDS_CONTENT:
+        err("MISSING_FIELD", "content", f"{intent} carries its question in content")
+    elif intent == "ANSWER" and "results" not in params:
+        err("MISSING_FIELD", "content", "ANSWER carries its answer in content or results")
+    return errors, warnings

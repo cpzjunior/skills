@@ -1,22 +1,19 @@
-"""Compares the same messages in four forms: prose, verbose JSON, a controlled vocabulary and
-the AAP wire form.
+"""Compares the same messages as prose, verbose JSON, AAP version 1 (JSON with numeric codes)
+and AAP/2 (one line of dictionary words).
 
 Usage:
   python bench/bench.py                 size table (tokens) for all messages
-  python bench/bench.py --export FILE   every message in every form, as JSON, for the
-                                        interpretation round described in bench/results.md
-  python bench/bench.py --glossary      the controlled vocabulary's word list and syntax
+  python bench/bench.py --export FILE   every message in every form, as JSON
+  python bench/bench.py --glossary      the phase 1 controlled vocabulary's word list
 
 Messages: six hand-written cases (CASES) and the 17 messages two agents actually exchanged
-in a test run (real_run.json, with the prose each would have been in plain English).
+in a test run (real_run.json, with the prose each would have been in plain English). For
+the real run there are two AAP/2 columns: the same 17 messages converted one to one, and the
+conversation rewritten with the words version 2 added (APPLY, ASK, ANSWER), which needs 16.
 
 Counts real tokens with tiktoken (pip install tiktoken) when it is installed and can load its
 encoding; otherwise it estimates tokens as characters / 4 and says so. Different models use
 different tokenizers, so treat the numbers as a comparison, not as a price.
-
-The controlled vocabulary is a comparison format, not part of the protocol: the same fields
-as AAP, written with the dictionary's English names instead of numbers, for example
-`m1 planner->reviewer REQUEST REVIEW target=auth.py focus=SECURITY if SEVERITY>=3 then STOP_DEPLOY`.
 """
 
 import json
@@ -72,7 +69,7 @@ def real_run():
     for row in rows:
         verbose = decode_message(row["wire"])["verbose"]
         verbose.pop("version", None)
-        out.append((row["id"], row["prose"], verbose))
+        out.append((row["id"], row["prose"], verbose, row.get("aap2")))
     return out
 
 
@@ -125,13 +122,17 @@ def glossary(d):
 
 
 def all_messages(d):
-    """(group, id, prose, verbose with version, controlled, wire) for every message."""
+    """Every message as a dict: group, id, prose, verbose, controlled, aap1, aap2, and for
+    the real run aap2_rewritten (None for a message the rewrite does not need)."""
     out = []
-    synthetic = [("synthetic", v["id"], p, v) for p, v in CASES]
-    real = [("real", mid, p, v) for mid, p, v in real_run()]
-    for group, mid, prose, verbose in synthetic + real:
-        verbose = dict({"version": d.version}, **verbose)
-        out.append((group, mid, prose, verbose, controlled(verbose), encode_message(verbose, d)))
+    synthetic = [("synthetic", v["id"], p, v, None) for p, v in CASES]
+    real = [("real", mid, p, v, rewritten) for mid, p, v, rewritten in real_run()]
+    for group, mid, prose, verbose, rewritten in synthetic + real:
+        verbose = dict({"version": 1}, **verbose)
+        out.append({"group": group, "id": mid, "prose": prose, "verbose": verbose,
+                    "controlled": controlled(verbose), "aap1": encode_message(verbose, d, 1),
+                    "aap2": encode_message(verbose, d, 2),
+                    "aap2_rewritten": rewritten if group == "real" else None})
     return out
 
 
@@ -152,28 +153,35 @@ def main(argv):
     messages = all_messages(d)
     if "--export" in argv:
         path = Path(argv[argv.index("--export") + 1])
-        path.write_text(json.dumps([
-            {"group": g, "id": mid, "prose": p, "verbose": v, "controlled": c, "aap": w}
-            for g, mid, p, v, c, w in messages], ensure_ascii=False, indent=1), encoding="utf-8")
+        path.write_text(json.dumps(messages, ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"wrote {len(messages)} messages to {path}")
         return
 
     count, method = counter()
     print(f"Tokens: {method}\n")
-    print(f"{'msg':<6}{'prose':>7}{'verbose':>9}{'vocab':>7}{'AAP':>6}{'vocab/prose':>13}{'AAP/prose':>11}")
+    print(f"{'msg':<10}{'prose':>7}{'verbose':>9}{'AAP/1':>7}{'AAP/2':>7}{'AAP/2 rewritten':>17}")
     totals = {}
-    for group, mid, prose, verbose, vocab, wire in messages:
-        verbose_text = json.dumps(verbose, ensure_ascii=False, separators=(",", ":"))
-        sizes = [count(prose), count(verbose_text), count(vocab), count(wire)]
-        for key in (group, "all"):
-            totals[key] = [a + b for a, b in zip(totals.get(key, [0, 0, 0, 0]), sizes)]
-        p, v, c, a = sizes
-        print(f"{mid:<6}{p:>7}{v:>9}{c:>7}{a:>6}{c / p:>13.0%}{a / p:>11.0%}")
+    for m in messages:
+        verbose_text = json.dumps(m["verbose"], ensure_ascii=False, separators=(",", ":"))
+        rewritten = m["aap2_rewritten"]
+        sizes = [count(m["prose"]), count(verbose_text), count(m["aap1"]), count(m["aap2"]),
+                 count(rewritten) if rewritten else 0]
+        for key in (m["group"], "all"):
+            totals[key] = [a + b for a, b in zip(totals.get(key, [0] * 5), sizes)]
+        shown = str(sizes[4]) if rewritten else ("-" if m["group"] == "real" else "")
+        print(f"{m['id']:<10}{sizes[0]:>7}{sizes[1]:>9}{sizes[2]:>7}{sizes[3]:>7}{shown:>17}")
+    print()
     for key in ("synthetic", "real", "all"):
-        p, v, c, a = totals[key]
-        print(f"{key:<10}{p:>3}{v:>9}{c:>7}{a:>6}{c / p:>13.0%}{a / p:>11.0%}")
-    p, v, c, a = totals["all"]
-    print(f"\nAAP vs verbose JSON: {a / v:.0%} of the size. AAP vs controlled vocabulary: {a / c:.0%}.")
+        p, v, a1, a2, rw = totals[key]
+        extra = f"{rw:>17}" if key == "real" else ""
+        print(f"{key:<10}{p:>7}{v:>9}{a1:>7}{a2:>7}{extra}")
+    print("\nShare of prose:")
+    for key in ("synthetic", "real"):
+        p, v, a1, a2, rw = totals[key]
+        line = f"  {key:<10} AAP/1 {a1 / p:.0%}   AAP/2 {a2 / p:.0%}"
+        if key == "real":
+            line += f"   AAP/2 rewritten {rw / p:.0%}"
+        print(line)
 
 
 if __name__ == "__main__":
