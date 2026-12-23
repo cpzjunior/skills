@@ -121,6 +121,8 @@ load the per-frame PNGs.
 - Build frames from shared parts placed by a script once an animation has more than 4 frames, because all three runs did it and one run's derived frames still drifted 1 px from the base.
 - Say how the sheet is laid out (cell size, gap, row order), because every run had to explain the 1 px gap to the engine.
 - Keep the reference example and the test prompt different, because the test agent copied the example and the translation step went untested.
+- Draw each part by hand as a grid and let the script only place it, because one run computed the shading with a formula, got banded volume and needed 5 rounds.
+- Warn when consecutive frames differ by only a few pixels, because `craft.md` promised that check and fleeing frames that barely changed passed without a warning.
 
 ## Improving this skill
 

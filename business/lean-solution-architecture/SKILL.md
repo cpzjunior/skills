@@ -74,6 +74,10 @@ Write files only where the user asks; otherwise show them in the conversation.
 - When the Decision Model is still `exploring`, design the recommended alternative, mark
   the page provisional and keep ADRs `proposed`, because a run between agents never reaches
   a decided direction.
+- When no implementation repository exists, write the ADRs to an `adr/` folder next to the
+  page, because inlining them pushed the page past about 80 lines.
+- Put an external system on the top row when it talks to both people, because the
+  bottom-row rule forced a crossing.
 
 ## Improving this skill
 

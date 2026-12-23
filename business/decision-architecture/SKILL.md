@@ -212,6 +212,8 @@ design the recommended alternative as provisional.
   `exploring` and return the open question as output, because no one in the run can commit.
 - Inputs relayed by another agent need their own source tag, because `user` overstates them
   and `agent_inference` claims them as the agent's own.
+- When you delegate, state the original requester's language in the request, because the
+  receiver cannot otherwise follow the relayed-language rule.
 
 ## Improving this skill
 

@@ -103,6 +103,14 @@ the dictionary. Content appears in the log as `unverified_content`.
   results are in `bench/results.md`.
 - Run the tests with `python -m unittest discover -s tests` from the skill folder.
 
+## Lessons learned
+
+- When a task writes several files, such as a page, its diagrams and its ADRs, send one
+  request per file, because each request declares one output and a receiver that follows the
+  effect rule refuses the rest.
+- Never split a mailbox or a log into messages by lines that start with `AAP/2`, because
+  content may hold such a line and still be valid.
+
 ## Improving this skill
 
 At the end of a task, propose new entries for a `Lessons learned` section: problems that cost
