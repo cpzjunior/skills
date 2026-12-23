@@ -20,6 +20,7 @@ its `README.ai.md`; open chapters and source files only as needed.
   Closest for gravity, scrolling and generated courses.
 - [Paddle Grand Master](https://github.com/cpzjunior/paddle-grand-master): Pong-like paddle game with tournaments.
   Closest for paddles, ball bounces and trajectory prediction.
+- [Seiji Man](https://github.com/cpzjunior/seiji-man)
 - [Slinky Escape](https://github.com/cpzjunior/slinky-escape): a slinky-themed escape game.
 
 When a game serves as the base, copy its generic files (menus, saves, localization, scene
