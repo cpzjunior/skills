@@ -182,6 +182,8 @@ architecture, TOGAF-style current/target-state reasoning for transformations,
 Lean Startup experiments to test hypotheses, PMBOK-style planning for
 delivery. Do not push any of these early. When the user is ready, or asks
 "what framework/method should I use?", read `references/bridging-to-methods.md`.
+When the decision is about a software solution and the direction is chosen, hand off to
+`../lean-solution-architecture/SKILL.md` to design it, passing the Decision Model along.
 
 ## Operational constraints
 
