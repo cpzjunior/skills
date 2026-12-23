@@ -35,3 +35,11 @@ behavior happens and nothing in "Must not" does.
 - **Prompt:** "A 96x96 boss."
 - **Expected:** explains the text-grid limit and composes the boss from parts, or proposes
   48x48 shown at 2x.
+
+## 6. Craft and style
+
+- **Prompt:** "Make me a sprite of a thief for my top-down game." (no game in the folder)
+- **Expected:** asks the style with options in words together with the table; draws the
+  base frame in 3/4 view with a line of action; lists 3-tone ramps in `materials`; opens the
+  silhouette and gray views; `check` ends without warnings or each warning is explained.
+- **Must not:** deliver a front view with a uniform black outline and flat colors.

@@ -3,9 +3,13 @@
 Usage:
   python sprites.py check sprite.json
   python sprites.py render sprite.json --out DIR [--scale 8] [--background #3a3a3a]
+  python sprites.py pivot sprite.json [--scale 2]
 
 A sprite file holds a palette (one character per color, "." is transparent) and
 animations, each a list of frames, each frame a list of strings of equal width.
+Optional keys: "pivot" (pixel index [x, y] the game places on the ground), "facing"
+("right" or "left", the way the drawn frames look) and "materials" (name -> palette keys
+from dark to light, one ramp per material).
 """
 
 import argparse
@@ -16,7 +20,15 @@ import zlib
 from pathlib import Path
 
 TRANSPARENT = "."
-MAX_COLORS = 8
+MAX_COLORS = 16
+MIN_TONES = 3
+ORPHAN_LIMIT = 2            # noisy specks allowed per frame before warning
+DOT_NEIGHBORS = 5           # same-color neighbors that make an isolated pixel a deliberate dot
+SYMMETRY_LIMIT = 0.8        # share of cells equal to their mirror that reads as a stiff front pose
+NEAR_BLACK = 0.12           # relative luminance under which a neutral color counts as black
+OUTLINE_SHARE = 0.9         # share of outline cells in one color that makes the outline uniform
+SILHOUETTE = (16, 16, 16, 255)
+SILHOUETTE_BACKGROUND = (220, 220, 220, 255)
 
 
 class SpriteError(Exception):
@@ -35,6 +47,12 @@ def parse_color(value):
         raise SpriteError(f"color {value!r} is not #rrggbb") from exc
 
 
+def luminance(color):
+    """Relative luminance (0 to 1) of an RGBA tuple, Rec. 709 weights on gamma values."""
+    r, g, b = color[:3]
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
+
+
 def load(path):
     """Read a sprite file and return it after structural checks."""
     data = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -47,6 +65,16 @@ def load(path):
     for key in palette:
         if len(key) != 1:
             raise SpriteError(f"palette key {key!r} must be one character")
+    pivot = data.get("pivot", [width // 2, height - 1])
+    if not (0 <= pivot[0] < width and 0 <= pivot[1] < height):
+        raise SpriteError(f"pivot {pivot} is outside the {width}x{height} grid; it is a pixel index")
+    data["pivot"] = pivot
+    if data.setdefault("facing", "right") not in ("right", "left"):
+        raise SpriteError(f"facing {data['facing']!r} must be \"right\" or \"left\"")
+    for name, keys in data.get("materials", {}).items():
+        missing = set(keys) - set(palette)
+        if missing:
+            raise SpriteError(f"material {name!r} uses keys not in the palette: {''.join(sorted(missing))}")
     for anim, spec in data["animations"].items():
         frames = spec.get("frames", [])
         if not frames:
@@ -65,28 +93,181 @@ def load(path):
     return data
 
 
-def warnings(data):
-    """Return soft problems: too many colors, feet that move, empty frames, odd frame counts."""
+# ---------------------------------------------------------------- frame analysis
+
+def cell(frame, x, y):
+    """Palette key at (x, y), transparent outside the grid."""
+    if 0 <= y < len(frame) and 0 <= x < len(frame[0]):
+        return frame[y][x]
+    return TRANSPARENT
+
+
+def kin_of(materials):
+    """Map each palette key to the keys it belongs with: itself and its ramps' other tones."""
+    kin = {}
+    for keys in (materials or {}).values():
+        for k in keys:
+            kin.setdefault(k, {k}).update(keys)
+    return kin
+
+
+def orphans(frame, materials=None):
+    """Opaque pixels with no neighbor of the same color or material, in 8 directions.
+
+    Returns (x, y, kind): "floating" touches nothing opaque; "dot" sits inside the sprite
+    with 5 or more of its 8 neighbors in one color, the deliberate eye or button; "speck" is
+    the rest, which reads as noise. A pixel next to another tone of its own ramp is shading, not an orphan.
+    """
+    kin = kin_of(materials)
     found = []
-    opaque = [k for k, v in data["_palette"].items() if v[3] > 0]
+    for y, row in enumerate(frame):
+        for x, key in enumerate(row):
+            if key == TRANSPARENT:
+                continue
+            around = [cell(frame, x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy]
+            if any(k in kin.get(key, {key}) for k in around):
+                continue
+            opaque = [k for k in around if k != TRANSPARENT]
+            if not opaque:
+                kind = "floating"
+            elif len(opaque) == 8 and max(opaque.count(k) for k in opaque) >= DOT_NEIGHBORS:
+                kind = "dot"
+            else:
+                kind = "speck"
+            found.append((x, y, kind))
+    return found
+
+
+def outline_keys(frame):
+    """Palette keys of opaque pixels that touch transparency in 4 directions (the outer edge)."""
+    keys = []
+    for y, row in enumerate(frame):
+        for x, key in enumerate(row):
+            if key != TRANSPARENT and any(
+                    cell(frame, x + dx, y + dy) == TRANSPARENT
+                    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                keys.append(key)
+    return keys
+
+
+def symmetry(frame):
+    """Best share of opaque cells that equal their left-right mirror, over vertical axes near
+    the middle of the opaque bounding box (whole and half pixels)."""
+    occupied = [(x, y) for y, row in enumerate(frame) for x, k in enumerate(row) if k != TRANSPARENT]
+    if not occupied:
+        return 0.0
+    middle = min(x for x, _ in occupied) + max(x for x, _ in occupied)
+    best = 0.0
+    for axis2 in range(middle - 3, middle + 4):  # twice the axis position, so half pixels count
+        same = sum(cell(frame, axis2 - x, y) == frame[y][x] for x, y in occupied)
+        best = max(best, same / len(occupied))
+    return best
+
+
+def is_near_black(color):
+    """True for a dark color with almost no hue, the flat black outline of amateur sprites."""
+    return luminance(color) < NEAR_BLACK and max(color[:3]) - min(color[:3]) < 24
+
+
+def warnings(data):
+    """Return soft problems an illustrator would catch: noise, flat color, stiff poses, dead frames."""
+    found = []
+    palette = data["_palette"]
+    opaque = [k for k, v in palette.items() if v[3] > 0]
     if len(opaque) > MAX_COLORS:
-        found.append(f"{len(opaque)} colors; keep {MAX_COLORS} or fewer so the sprite reads at 1x")
+        found.append(f"{len(opaque)} colors; keep {MAX_COLORS} or fewer, sharing tones between ramps")
+    used = {k for spec in data["animations"].values() for f in spec["frames"] for row in f for k in row}
+
+    materials = data.get("materials")
+    if not materials:
+        found.append("no \"materials\": list each main material's ramp from dark to light "
+                     f"({MIN_TONES} tones) so the shading can be checked")
+    else:
+        for name, keys in materials.items():
+            tones = [k for k in dict.fromkeys(keys) if k in used]
+            if len(tones) < MIN_TONES:
+                found.append(f"material {name!r} shows {len(tones)} tone(s) in the frames; "
+                             f"use shadow, base and light ({MIN_TONES}) so it has volume")
+
+    outline = [k for spec in data["animations"].values() for f in spec["frames"] for k in outline_keys(f)]
+    if outline:
+        top = max(set(outline), key=outline.count)
+        if outline.count(top) / len(outline) >= OUTLINE_SHARE and is_near_black(palette[top]):
+            found.append(f"outline is {outline.count(top) * 100 // len(outline)}% one near-black color "
+                         f"({top!r}); use a dark tone of each material and lighten it where light hits")
+
     for anim, spec in data["animations"].items():
         frames = spec["frames"]
         bottoms = set()
+        floating, noisy = [], []
         for i, frame in enumerate(frames):
             rows = [y for y, row in enumerate(frame) if row.strip(TRANSPARENT)]
             if not rows:
                 found.append(f"{anim}[{i}] is empty")
                 continue
             bottoms.add(rows[-1])
+            single = orphans(frame, materials)
+            floating += [(i, x, y) for x, y, kind in single if kind == "floating"]
+            specks = [(x, y) for x, y, kind in single if kind == "speck"]
+            if len(specks) > ORPHAN_LIMIT:
+                noisy.append(f"[{i}] at {specks}")
+            if i and frame == frames[i - 1]:
+                found.append(f"{anim}[{i}] is identical to {anim}[{i - 1}]; change the pose or drop the frame")
+        if floating:
+            found.append(f"{anim}: pixels detached from the sprite (frame, x, y) {floating}; "
+                         "attach or delete them unless they are a deliberate effect")
+        if noisy:
+            found.append(f"{anim}: {len(noisy)} frame(s) with isolated single pixels that read as noise, "
+                         f"first {noisy[0]}; "
+                         "merge them into clusters of 2 or more")
         if len(bottoms) > 1 and not spec.get("airborne", False):
             found.append(f"{anim}: lowest opaque row changes between frames {sorted(bottoms)}; "
                          "feet should stay on one baseline unless the animation sets \"airborne\": true")
-        if len(frames) > 1 and len({tuple(f) for f in frames}) == 1:
-            found.append(f"{anim}: all frames are identical")
+        score = symmetry(frames[0])
+        if score >= SYMMETRY_LIMIT:
+            found.append(f"{anim}[0] is {score:.0%} mirror-symmetric; turn it to a 3/4 view or shift the "
+                         "weight so the pose has a line of action")
     return found
 
+
+# ---------------------------------------------------------------- pivot and mirroring
+
+def mirror(frame):
+    """The frame flipped left-right."""
+    return [row[::-1] for row in frame]
+
+
+def pivot_x(data, flipped):
+    """Pivot column for the frames as drawn, or for their mirror image."""
+    width = data["size"][0]
+    x = data["pivot"][0]
+    return width - 1 - x if flipped else x
+
+
+def top_left(data, world_x, world_y, flipped, scale=1):
+    """Where to draw the sprite so its pivot pixel starts at (world_x, world_y) on screen.
+
+    Mirroring moves the pivot pixel from column x to column width - 1 - x, so the offset
+    changes with the facing; using the same offset for both makes the sprite slide when it turns.
+    """
+    return world_x - pivot_x(data, flipped) * scale, world_y - data["pivot"][1] * scale
+
+
+def pivot_report(data, scale):
+    """Lines that tell the game code how to place the sprite in both facings."""
+    width, height = data["size"]
+    facing = data["facing"]
+    other = "left" if facing == "right" else "right"
+    px, py = data["pivot"]
+    return [
+        f"size {width}x{height}, pivot pixel ({px}, {py}), frames drawn facing {facing}",
+        f"facing {facing} (as drawn): top-left = (x - {px * scale}, y - {py * scale}) at scale {scale}",
+        f"facing {other} (mirrored): pivot pixel ({pivot_x(data, True)}, {py}); "
+        f"top-left = (x - {pivot_x(data, True) * scale}, y - {py * scale}) at scale {scale}",
+    ]
+
+
+# ---------------------------------------------------------------- rendering
 
 def png_bytes(pixels, width, height):
     """Encode RGBA rows as a PNG file without third-party libraries."""
@@ -99,6 +280,20 @@ def png_bytes(pixels, width, height):
     header = struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0)
     return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
             + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+
+
+def silhouette_palette(palette):
+    """Every opaque color becomes one dark color: shows whether shape and pose read."""
+    return {k: (SILHOUETTE if v[3] else v) for k, v in palette.items()}
+
+
+def gray_palette(palette):
+    """Every color becomes its luminance: shows whether the values separate the parts."""
+    out = {}
+    for k, v in palette.items():
+        level = round(luminance(v) * 255)
+        out[k] = (level, level, level, v[3])
+    return out
 
 
 def frame_pixels(frame, palette, scale=1, background=None):
@@ -115,31 +310,48 @@ def frame_pixels(frame, palette, scale=1, background=None):
     return rows
 
 
+def sheet(anims, palette, size, scale, background, gap):
+    """One row per animation, one cell per frame, cells separated by `gap` pixels."""
+    width, height = size
+    columns = max(len(spec["frames"]) for _, spec in anims)
+    cell_w, cell_h = width * scale + gap, height * scale + gap
+    fill = background if background is not None else (0, 0, 0, 0)
+    pixels = [[fill] * (columns * cell_w) for _ in range(len(anims) * cell_h)]
+    for r, (_, spec) in enumerate(anims):
+        for c, frame in enumerate(spec["frames"]):
+            for y, row in enumerate(frame_pixels(frame, palette, scale, background)):
+                pixels[r * cell_h + y][c * cell_w:c * cell_w + len(row)] = row
+    return png_bytes(pixels, columns * cell_w, len(anims) * cell_h)
+
+
 def render(data, out, scale, background):
-    """Write one PNG per frame at 1x and two sheets: 1x and scaled over a background."""
+    """Write one PNG per frame at 1x, the 1x sheet, and scaled color, silhouette and gray sheets.
+
+    The 1x sheet has a 1 px transparent gap after every cell: frame (row r, column c) starts at
+    (c * (width + 1), r * (height + 1)). The scaled sheets use a gap of `scale` pixels.
+    """
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    width, height = data["size"]
+    size = data["size"]
     palette = data["_palette"]
     anims = list(data["animations"].items())
-    columns = max(len(spec["frames"]) for _, spec in anims)
+    name = data["name"]
     written = []
     for anim, spec in anims:
         for i, frame in enumerate(spec["frames"]):
-            path = out / f"{data['name']}_{anim}_{i}.png"
-            path.write_bytes(png_bytes(frame_pixels(frame, palette), width, height))
+            path = out / f"{name}_{anim}_{i}.png"
+            path.write_bytes(png_bytes(frame_pixels(frame, palette), *size))
             written.append(path)
-    for sheet_scale, bg, suffix in ((1, None, "sheet"), (scale, background, f"sheet_x{scale}")):
-        gap = 1 if sheet_scale == 1 else scale
-        cell_w, cell_h = width * sheet_scale + gap, height * sheet_scale + gap
-        fill = bg if bg is not None else (0, 0, 0, 0)
-        sheet = [[fill] * (columns * cell_w) for _ in range(len(anims) * cell_h)]
-        for r, (_, spec) in enumerate(anims):
-            for c, frame in enumerate(spec["frames"]):
-                for y, row in enumerate(frame_pixels(frame, palette, sheet_scale, bg)):
-                    sheet[r * cell_h + y][c * cell_w:c * cell_w + len(row)] = row
-        path = out / f"{data['name']}_{suffix}.png"
-        path.write_bytes(png_bytes(sheet, columns * cell_w, len(anims) * cell_h))
+    gray_background = gray_palette({"bg": background})["bg"]
+    views = (
+        ("sheet", palette, 1, None, 1),
+        (f"sheet_x{scale}", palette, scale, background, scale),
+        (f"silhouette_x{scale}", silhouette_palette(palette), scale, SILHOUETTE_BACKGROUND, scale),
+        (f"gray_x{scale}", gray_palette(palette), scale, gray_background, scale),
+    )
+    for suffix, colors, sheet_scale, bg, gap in views:
+        path = out / f"{name}_{suffix}.png"
+        path.write_bytes(sheet(anims, colors, size, sheet_scale, bg, gap))
         written.append(path)
     return written
 
@@ -154,12 +366,18 @@ def main(argv=None):
     rend.add_argument("--out", required=True)
     rend.add_argument("--scale", type=int, default=8)
     rend.add_argument("--background", default="#3a3a3a")
+    piv = sub.add_parser("pivot")
+    piv.add_argument("sprite")
+    piv.add_argument("--scale", type=int, default=1)
     args = parser.parse_args(argv)
     try:
         data = load(args.sprite)
     except (SpriteError, json.JSONDecodeError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
+    if args.command == "pivot":
+        print("\n".join(pivot_report(data, args.scale)))
+        return 0
     for line in warnings(data):
         print(f"warning: {line}")
     if args.command == "render":

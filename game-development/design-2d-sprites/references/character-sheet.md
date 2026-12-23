@@ -5,16 +5,18 @@ Fill this before drawing; it is the brief every frame is checked against.
 | Field | Content |
 |---|---|
 | Role | What it does in the game (player, chaser, item) and what the player must read at a glance |
+| Style | Agreed with the user, in words: compact manga, western cartoon, 8-bit retro or chibi (see [craft.md](craft.md)) |
 | Silhouette | The one shape that tells it apart: hat, tail, coat, big head |
+| View and gesture | 3/4 view and the line of action (leaning forward, chest out, slumped) |
 | Proportions | Height in heads (2 for cute, 3 for cartoon, 4+ for heroic) |
-| Palette | Up to 8 colors: outline, 2 or 3 main, skin or fur, 1 accent, 1 highlight |
+| Palette | A 3-tone ramp (shadow, base, light) for each main material, outline from each ramp's darkest tone, 16 colors at most |
 | Signature trait | One detail that makes it memorable and survives at 1x |
 | Pose and mood | Default stance and attitude |
 | Inspirations | 2 or 3 archetypes or traits, never a named character's identifying design |
 
 ## Translating references to existing characters
 
-Users describe characters by reference ("a gothic Tinker Bell", "a chubby Mario"). Accept
+Users describe characters by reference ("a gothic Tinker Bell", "fast like Sonic"). Accept
 the reference and translate it; never reproduce the character.
 
 1. **Extract what the reference means:** body type, mood, profession, genre, era.
@@ -29,16 +31,31 @@ The test: someone who sees the sprite without the request should not name the or
 | Request | Keep | Drop | Result |
 |---|---|---|---|
 | Gothic Tinker Bell | tiny fairy, translucent wings, gothic mood | blonde bun, green leaf dress | small fairy with moth wings, black lace dress, silver lantern |
-| Chubby Mario | short, round, cheerful manual worker | red cap with M, signature mustache, red and blue overalls | round plumber in gray-blue overalls, orange knit cap, wrench on the belt |
+| Fast like Sonic | small, cocky animal built for speed | blue spikes swept back, red sneakers with a white strap, the name | lean ferret with copper fur, leather pilot cap and goggles, a dust trail behind it |
+
+## Style question
+
+Ask the style together with the confirmation table, in words and with options, because users
+describe a look ("like a manga artist drawing in a small space") more easily than they name it:
+
+- **Compact manga:** big head and eyes, strong simple shapes, a deliberately exaggerated gesture.
+- **Western cartoon:** rounder shapes, eyes with whites, visible nose and mouth.
+- **8-bit retro:** blocky, 3 or 4 colors, single-pixel eyes.
+- **Chibi:** tiny body, head as big as the rest, eyes one third of the face.
+
+Offer the one that fits the game first. A style the user names in other words is fine; write
+it in the sheet in their words and translate it to proportions and faces with craft.md.
 
 ## Example
 
 | Field | Content |
 |---|---|
 | Role | Chaser in a maze; the player must spot it from far away |
+| Style | Compact manga: big head, simple eyes, exaggerated lean |
 | Silhouette | Wide-brimmed hat and long coat |
-| Proportions | 2.5 heads |
-| Palette | outline #1b1b24, hat #5a4632, coat #8c6d3f, button #c9a86a, skin #e8b48a, trousers #2f3550 |
-| Signature trait | A bright button on the coat |
-| Pose and mood | Leaning forward, determined |
+| View and gesture | 3/4 view facing right, head ahead of the feet, determined |
+| Proportions | 2 heads |
+| Palette | hat #3b2d40 #5c4338 #83603f, coat #86584a #b88a56 #e0c07e, skin #c27a5e #ecb68c #fbe0b8, scarf #7e2236 #d8503f #ff9c62, trousers #1d1726 #232846 #3d4775, coat outline #4e3030 |
+| Signature trait | A red scarf whose tail trails behind and keeps moving after the body |
+| Pose and mood | Leaning forward, relentless |
 | Inspirations | noir detective, trench coat, slow but relentless |

@@ -1,15 +1,16 @@
 ---
 name: design-2d-sprites
-description: Design and draw original 2D pixel-art sprites and animations as text grids rendered to PNG, with sizes and frame counts inferred from the game or platform instead of asked. Use when the user wants a character, enemy, item or tile sprite, a sprite sheet or an animation, even when they describe it only by referencing an existing character ("a gothic fairy like Tinker Bell").
+description: Design and draw original 2D pixel-art sprites and animations as text grids rendered to PNG, with sizes and frame counts inferred from the game or platform instead of asked, and with an illustrator's craft (fixed light, 3-tone ramps, selective outline, gesture in 3/4 view). Use when the user wants a character, enemy, item or tile sprite, a sprite sheet or an animation, even when they describe it only by referencing an existing character ("a gothic fairy like Tinker Bell").
 ---
 
 # Design 2D sprites
 
-Agents draw sprites badly because they write coordinates blind and never look at the
-result. This skill fixes three things: it infers size and frames instead of asking numbers
-the user cannot answer, it pins the character down in a short sheet before drawing, and it
-draws each frame as a text grid that a script renders, so the agent can look at the image
-and correct it.
+Agents draw sprites badly because they write coordinates blind, never look at the result and
+draw like a child: front view, flat colors, black outline around everything. This skill fixes
+that: it infers size and frames instead of asking numbers the user cannot answer, pins the
+character and its style down in a short sheet, applies named illustrator techniques, and
+draws each frame as a text grid that a script renders and checks, so the agent can look at
+the image and correct it.
 
 Talk in the user's language.
 
@@ -20,28 +21,40 @@ Talk in the user's language.
    platform (PC, mobile, web, handheld) and the screen resolution. Show one table with the
    proposed sprite size, animations and frames per animation, and let the user confirm or
    change it.
-2. **Write the character sheet** with [references/character-sheet.md](references/character-sheet.md).
-   When the user references an existing character, translate it as that file says and show
-   the translated sheet for confirmation before drawing.
-3. **Draw the base frame** as a text grid in the sprite JSON (format below). Silhouette
-   first with the outline color, then fills, then 1 or 2 highlights.
+2. **Write the character sheet** with [references/character-sheet.md](references/character-sheet.md),
+   including the style question, in the same message as the table. When the user references
+   an existing character, translate it as that file says and show the translated sheet for
+   confirmation before drawing.
+3. **Draw the base frame in the illustrator's order** from [references/craft.md](references/craft.md):
+   silhouette and line of action first, in 3/4 view; then values; then color, with one fixed
+   light, a 3-tone ramp per material and an outline from each material's darkest tone.
 4. **Render and look.** Run `python scripts/sprites.py render <file> --out <dir>` and open the
-   scaled sheet. Check the list in "Review". Fix and render again, at most 3 rounds; then
-   show the result and say what still looks off.
-5. **Derive the other frames** from the approved base frame by changing only what moves.
-   Render the whole sheet and review again.
-6. **Deliver** the JSON source, the PNGs, the sheet and the character sheet. For a game,
-   say where the files go and how the engine loads them (for MonoGame, a `Texture2D`
-   loaded through the content pipeline or `Texture2D.FromStream`, with point sampling).
+   scaled sheet, the silhouette and the gray view. Check the list in "Review" and the
+   warnings. Fix and render again, at most 3 rounds; then show the result and say what still
+   looks off.
+5. **Build the frames from parts.** At any size, write a small script that defines the parts
+   (head, body, arm, legs, loose parts such as a scarf or cape) once, places them with an
+   offset per frame and writes the frames into the JSON. Change only what moves, and follow
+   the animation rules in craft.md (key poses, bob of one pixel, loose parts one frame late).
+   Render the whole sheet and review again. Editing every frame by hand drifts: one run's
+   derived frames ended up 1 px off the base.
+6. **Deliver** the JSON source, the build script, the PNGs, the sheet and the character sheet.
+   Say how the sheet is laid out (next section). For a game, say where the files go and how
+   the engine loads them, and check how it draws: if it uses linear filtering (in MonoGame,
+   `SamplerState.LinearClamp` or no sampler in `SpriteBatch.Begin`), tell the user to switch
+   to point sampling (`SamplerState.PointClamp`), because linear filtering blurs pixel art at
+   any scale.
 
 ## Sprite file
 
 ```json
 {
   "name": "detective",
-  "size": [12, 16],
-  "pivot": [6, 15],
-  "palette": {".": "transparent", "o": "#1b1b24", "s": "#e8b48a"},
+  "size": [20, 24],
+  "pivot": [11, 23],
+  "facing": "right",
+  "palette": {".": "transparent", "o": "#4e3030", "d": "#86584a", "e": "#b88a56", "f": "#e0c07e"},
+  "materials": {"coat": "odef"},
   "animations": {
     "idle": {"fps": 2, "frames": [["....oooo....", "..."]]},
     "jump": {"fps": 8, "airborne": true, "frames": []}
@@ -49,20 +62,44 @@ Talk in the user's language.
 }
 ```
 
-One character per color, `.` is transparent, every row has the same width. `pivot` is the
-point between the feet that the game places on the ground. `airborne` allows the feet to
-leave the baseline. A complete example is in `examples/detective.json`.
+- **Grid:** one character per color, `.` is transparent, every row has the same width.
+- **`pivot`:** the index of the pixel between the feet that the game places on the ground,
+  counted from 0 at the top left. Mirroring moves it: in the mirrored frame it is at
+  `width - 1 - x`.
+- **`facing`:** the way the drawn frames look, `right` or `left`. The game mirrors the frames
+  for the other way and must use the mirrored pivot, or the sprite slides sideways at every
+  turn. `python scripts/sprites.py pivot <file> --scale 2` prints the draw offset for both
+  facings.
+- **`materials`:** each main material's ramp from dark to light (3 tones, the darkest may be
+  its outline). Tones may be shared between ramps.
+- **`airborne`:** allows the feet to leave the baseline.
+
+A complete example is in `examples/detective.json`.
 
 `python scripts/sprites.py check <file>` validates the file without rendering. Errors stop
-the render; warnings (too many colors, feet that move, identical frames) must be fixed or
-explained.
+the render. Warnings must be fixed or explained to the user: more than 16 colors, no
+materials, a material with fewer than 3 tones, an outline that is all one near-black color,
+noisy or detached single pixels, a first frame that is a mirror image of itself, a frame
+identical to the previous one, feet that move.
+
+## Sheet layout
+
+`render` writes one PNG per frame at 1x and four sheets: `<name>_sheet.png` (1x), and at the
+chosen scale `_sheet_x8`, `_silhouette_x8` and `_gray_x8`. Each sheet has one row per
+animation, in the JSON's order, and one column per frame. The 1x sheet has a 1 px transparent
+gap after every cell: the frame in row `r`, column `c` starts at `(c * (width + 1), r * (height + 1))`
+and is `width` x `height`. Tell the user this, because most importers assume cells without a
+gap; for an engine that slices a grid, give it the cell size `width + 1` by `height + 1`, or
+load the per-frame PNGs.
 
 ## Review
 
-- **Silhouette at 1x:** filled in one color, the character is still recognizable and its
-  pose reads. Most failures show here first.
+- **Silhouette view:** the character is recognizable and its pose reads; in a walk, the legs
+  and arms change the shape, not only the colors inside it. Most failures show here first.
+- **Gray view:** face, clothes and accessories separate by value.
+- **Craft:** one light direction in every frame, 3 tones per material, outline by material,
+  3/4 view with a line of action, no orphan pixels (craft.md).
 - **Baseline:** the feet stay on the same row in every grounded frame.
-- **Palette:** 8 colors or fewer, one dark outline, no near-duplicates.
 - **Contrast:** the sprite reads over the game's background color (`--background`).
 - **Consistency:** head size, eyes and colors stay the same across frames; only moving
   parts change.
@@ -70,13 +107,23 @@ explained.
 
 ## Limits
 
-- Text grids work well up to about 48x48. For bigger sprites, compose from parts (head,
-  body, legs) drawn separately and merged in the JSON.
+- Text grids work well up to about 48x48. For bigger sprites, compose more and smaller parts,
+  or draw at half size and show at 2x.
+- The script checks what can be counted. Whether the result looks professional is judged by
+  looking; say honestly what still looks off after the 3 rounds.
 - If the agent cannot open images, say that the visual review is left to the user and send
-  the scaled sheet.
+  the scaled sheet, the silhouette and the gray view.
+
+## Lessons learned
+
+- Render the silhouette and compare it across frames, because one sprite passed review as a single block whose pose did not read.
+- Treat `pivot` as a pixel index and mirror it as `width - 1 - x`, because a delivered flip offset was 2 px off and made the sprite jump when turning.
+- Build frames from shared parts placed by a script once an animation has more than 4 frames, because all three runs did it and one run's derived frames still drifted 1 px from the base.
+- Say how the sheet is laid out (cell size, gap, row order), because every run had to explain the 1 px gap to the engine.
+- Keep the reference example and the test prompt different, because the test agent copied the example and the translation step went untested.
 
 ## Improving this skill
 
-At the end of a task, propose new entries for a `Lessons learned` section: problems that cost
-a fix and could happen again, one line each with the reason. Skip what the skill already
+At the end of a task, propose new entries for the `Lessons learned` section: problems that
+cost a fix and could happen again, one line each with the reason. Skip what the skill already
 says. Add them to this file only after the user approves.
