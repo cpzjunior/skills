@@ -23,17 +23,22 @@ Talk in the user's language. Write documents in that language too; keep framewor
 1. **Intake.** Take the goal, the users, the constraints (budget, team, deadlines, mandated
    technology) and what already exists. When it comes from decision-architecture, reuse its
    Decision Model instead of asking again. If the main choice is still open, suggest framing
-   it with `../decision-architecture/SKILL.md` first, without blocking.
+   it with `../decision-architecture/SKILL.md` first, without blocking. When the model is
+   still `exploring` (always the case when another agent calls this skill), design the
+   recommended alternative, mark the page as provisional and keep every ADR `proposed`.
 2. **Quality scenarios.** Write 3 to 5 scenarios as source, stimulus, environment, response
    and a number, such as "1,000 concurrent users search; p95 under 200 ms". Ask for the
    numbers that only the user knows; mark the rest as assumptions. Every later choice cites
-   the scenario it serves.
+   the scenario it serves. Include team capacity (hours per week, skills)
+   when people are the tightest constraint, as in volunteer or side projects.
 3. **Views.** C4 system context and containers by default. Add components only when the
    user asks or one container holds a risk the other views cannot show. Draw each view as a
    `.drawio` file following [references/drawio.md](references/drawio.md).
 4. **Decisions.** A short ADR only for what is hard to reverse (data store, integration
    style, hosting, identity). Everything else is one row in a decisions table: choice,
-   reason, scenario served.
+   reason, scenario served. ADRs are Markdown files, one per decision. Ask where they live:
+   the implementation repository, a repository of their own, or a knowledge wiki; without
+   an answer, use `docs/adr/` in the implementation repository.
 5. **Risks and fitness functions.** For each risk, name an automated check that would
    catch the design drifting: a dependency rule between layers, a latency budget in a load
    test, a cost alert. Say when no cheap check exists.
@@ -52,14 +57,23 @@ only when it answers a question this solution has.
 
 ## Deliver
 
-1. **Architecture page** (Markdown, one page): context and goal, quality scenarios, the
-   views with one paragraph each, decisions table, ADRs, risks with fitness functions, open
-   questions.
+1. **Architecture page** (Markdown, about 80 lines): context and goal, quality scenarios,
+   the views with one paragraph each, decisions table with links to the ADR files, risks
+   with fitness functions, open questions. On a revision, add a short "What changed and why"
+   section instead of rewriting history away.
 2. **Diagrams:** one `.drawio` file per view, checked as in the reference. Say they open in
    app.diagrams.net and in the Draw.io Integration extension for VS Code.
 3. **Next steps:** what to validate first, ordered by the risk it removes.
 
 Write files only where the user asks; otherwise show them in the conversation.
+
+## Lessons learned
+
+- Route every edge with explicit ports and waypoints and check segments against boxes,
+  because the reference's checks passed a diagram whose arrow ran through a container.
+- When the Decision Model is still `exploring`, design the recommended alternative, mark
+  the page provisional and keep ADRs `proposed`, because a run between agents never reaches
+  a decided direction.
 
 ## Improving this skill
 
