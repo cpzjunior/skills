@@ -8,13 +8,12 @@ projetos reais e skills novas.
 
 ## Issues
 
-Use as issues para relatar uma skill que confunde o agente, propor uma skill nova ou
-discutir mudanças relevantes. Descreva a tarefa, o agente usado e o que deu errado.
+Use as issues para relatar uma skill que confunde o agente ou discutir mudanças relevantes. Descreva a tarefa, o agente usado e o que deu errado.
 
 ## Pull Requests
 
-Mantenha os pull requests focados e explique o que mudou e por quê. Para uma skill ou um
-domínio novo, abra uma issue antes.
+Mantenha os pull requests focados e explique o que mudou e por quê. Proponha uma skill ou
+um domínio novo direto num pull request, descrevendo a tarefa que ele cobre.
 
 ## Diretrizes para Skills
 

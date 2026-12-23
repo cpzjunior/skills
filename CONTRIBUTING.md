@@ -8,13 +8,12 @@ and new skills.
 
 ## Issues
 
-Use issues to report a skill that misleads an agent, propose a new skill or discuss
-significant changes. Describe the task, the agent you used and what went wrong.
+Use issues to report a skill that misleads an agent or to discuss significant changes. Describe the task, the agent you used and what went wrong.
 
 ## Pull Requests
 
-Keep pull requests focused and explain what changed and why. For a new skill or domain,
-open an issue first.
+Keep pull requests focused and explain what changed and why. Propose a new skill or domain
+directly in a pull request, describing the task it covers.
 
 ## Skill Guidelines
 

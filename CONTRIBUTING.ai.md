@@ -9,4 +9,4 @@ When editing:
 * End each skill by proposing lessons learned after use. Add a `Lessons learned` section only with lessons from real use, one line each with the reason, approved by the maintainer.
 * Update the README (`README.md`, `README.pt-BR.md`, `README.ai.md`) only when adding or renaming a domain; list skills only in their domain's table.
 
-For a new skill or domain, open an issue first. Contributions are distributed under the CC BY 4.0 license. The maintainer has final editorial authority.
+Propose a new skill or domain directly in a pull request, describing the task it covers. Contributions are distributed under the CC BY 4.0 license. The maintainer has final editorial authority.
