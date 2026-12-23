@@ -170,6 +170,67 @@ class WarningTests(unittest.TestCase):
             self.assertTrue(any(word in w for w in found), word)
 
 
+class MaterialContrastTests(unittest.TestCase):
+    PALETTE = {".": "transparent", "a": "#3a2418", "b": "#7a5030", "c": "#b88050",   # brown
+               "d": "#40281c", "e": "#80542e", "f": "#c08a58",                       # brown, close
+               "g": "#1e3a6a", "h": "#3a6ab0", "i": "#78a8e0",                       # blue
+               "j": "#a07040", "k": "#e0b080", "l": "#fff0c8"}                       # brown, lighter
+
+    def data(self, right, touch=True):
+        gap = "" if touch else "."
+        frame = [".abc" + gap + right + ".", ".bcb" + gap + right[::-1] + "."]
+        return {"name": "t", "size": [len(frame[0]), 2], "palette": self.PALETTE,
+                "animations": {"idle": {"frames": [frame]}},
+                "materials": {"coat": "abc", "other": right}}
+
+    def contrast(self, data):
+        return [w for w in sprites.warnings(loaded(data)) if "base tones" in w]
+
+    def test_touching_materials_close_in_brightness_and_hue_warn(self):
+        found = self.contrast(self.data("def"))
+        self.assertEqual(len(found), 1)
+        self.assertIn("'coat' and 'other'", found[0])
+
+    def test_a_gap_in_brightness_or_in_hue_does_not_warn(self):
+        self.assertEqual(self.contrast(self.data("jkl")), [])  # same hue, lighter
+        self.assertEqual(self.contrast(self.data("ghi")), [])  # same brightness range, other hue
+
+    def test_materials_that_do_not_touch_do_not_warn(self):
+        self.assertEqual(self.contrast(self.data("def", touch=False)), [])
+
+    def test_a_darkest_tone_lent_as_outline_is_not_a_border(self):
+        data = self.data("def", touch=False)
+        frame = data["animations"]["idle"]["frames"][0]
+        data["animations"]["idle"]["frames"][0] = [frame[0][:4] + "d" + frame[0][5:], frame[1]]
+        self.assertEqual(self.contrast(data), [])
+
+    def test_hue_gap_treats_grays_as_one_hue(self):
+        self.assertEqual(sprites.hue_gap((100, 100, 100, 255), (110, 108, 106, 255)), 0.0)
+        self.assertEqual(sprites.hue_gap((100, 100, 100, 255), (200, 40, 40, 255)), 180.0)
+        self.assertAlmostEqual(sprites.hue_gap((255, 0, 0, 255), (255, 0, 32, 255)), 7.5, places=1)
+
+    def test_base_tone_is_the_middle_of_the_ramp(self):
+        self.assertEqual(sprites.base_tone("abc"), "b")
+        self.assertEqual(sprites.base_tone("abcd"), "c")
+
+
+class CraftExampleTests(unittest.TestCase):
+    def test_face_and_hands_example_is_a_clean_grid(self):
+        text = (ROOT / "references" / "craft.md").read_text(encoding="utf-8")
+        block = text.split("**Pixel by pixel at 32 px.**", 1)[1].split("```", 2)[1].strip("\n").split("\n")
+        rows = block[1:]
+        columns = [(0, 12), (17, 23), (27, 35), (38, 45)]
+        grids = [[row[a:b] for row in rows if len(row) > a and row[a:b].strip()] for a, b in columns]
+        self.assertEqual([len(g) for g in grids], [12, 7, 5, 8])
+        for grid in grids:
+            self.assertEqual(len({len(r) for r in grid}), 1, grid)
+        face = grids[0]
+        self.assertEqual(sum(row.count("E") for row in face), 5)  # near eye 2x2 minus its light, far eye 1x2
+        self.assertEqual(sum(row.count("W") for row in face), 1)
+        for hand in grids[1:]:
+            self.assertEqual(sum(row.count("k") for row in hand), 2)  # the cuff
+
+
 class PivotTests(unittest.TestCase):
     def setUp(self):
         self.data = sprites.load(ROOT / "examples" / "detective.json")

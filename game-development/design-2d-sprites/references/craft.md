@@ -10,7 +10,9 @@ marked (check).
    faces, what it is doing. Open `*_silhouette_x*.png`.
 2. **Values:** shade in 3 to 5 grays before any color. Face, clothes and accessories must
    separate by value, not only by hue. Open `*_gray_x*.png`; if two parts merge there, they
-   merge on a small screen too.
+   merge on a small screen too. (check) Two materials that touch warn when their base tones,
+   the middle of each ramp, are under 10% apart in brightness and under 30 degrees apart in
+   hue. A ramp's darkest tone, the outline, does not count as a border.
 3. **Color:** only then pick hues for each value. A sprite that fails in gray is not fixed by
    color.
 
@@ -90,6 +92,37 @@ character of 2 to 3 heads; a taller style uses the smaller end.
   reads as a tube. From 32 px, taper the arm too: the shoulder 1 pixel wider than the wrist.
 - **Hands show the action:** a fist for effort, an open hand for surprise, fingers wrapped
   with 1 pixel in front of an object held. Draw the hand on the object, never beside it.
+
+**Pixel by pixel at 32 px.** A head of 12x12 in 3/4 view facing right, light from the top
+left, and the three hands an action needs, each 3x3 with a 1 px cuff. Keys: `o` outline,
+`i` `H` `h` hair light, base and shadow, `l` `S` `s` skin light, base and shadow, `E` pupil,
+`W` eye light, `c` `d` sleeve base and shadow, `k` cuff.
+
+```
+face             relaxed   fist       open
+...oooooo...     .occo.    ....ooo.   .o.o...
+.ooiiHHHHoo.     .ocdo.    oooolSSo   oSoSo..
+.oiHHHHHHhho     .okko.    ccckSsSo   oSSSoo.
+oiHHHHHHhhho     olSSo.    dddkSsso   olSSSso
+oHHHHHllSSSo     oSSSso    oooooooo   .oSSo..
+oHhHHlSSSSSo     osSso.               .okko..
+oHhHSSWESSEo     .ooo..               .occo..
+oHhsSSEESSEo                          .ocdo..
+ohhsSSSSSSSo
+.ohsSSSSssSo
+..osSSSSSSo.
+...oooooo...
+```
+
+- **Face:** the corners step in 2 then 1 at the top and 1-1-1 at the chin, so the chin is
+  narrower than the top. The eyes sit on rows 6 and 7 of 12, at the middle line: the near
+  eye is 2x2 with its light `W` on the lit side, the far eye 1x2 next to the edge it faces.
+  The mouth is 2 px of `s`, under the gap between the eyes. A column of `s` where the hair meets
+  the cheek marks the ear and the jaw.
+- **Hands:** each is 3 px wide where the sleeve is 2, after a cuff `k`. They differ in shape,
+  not only in color, so they read in the silhouette. Relaxed: rounded at the bottom, the
+  thumb a 1 px bump on the front. Fist: a square block with a 1 px fold of `s` where the
+  fingers curl. Open: two fingers apart on top and the thumb out to the side.
 
 **Emotion with 2 to 4 pixels.** Change only these pixels and keep the rest of the face the
 same, so the emotion is the one thing that changes:

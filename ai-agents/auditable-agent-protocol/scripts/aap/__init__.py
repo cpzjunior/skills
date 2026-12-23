@@ -11,7 +11,7 @@ import json
 from . import audit
 from .codec import (
     TEXT_PREFIX, TEXT_VERSION, ProtocolError, canonical, decode, dumps, encode, encode_text, format_text,
-    loads, parse_text,
+    is_ascii_number, loads, parse_text,
 )
 from .detector import detect
 from .dictionary import JSON_FORM_VERSION, Dictionary
@@ -93,7 +93,7 @@ def explain(code_or_name, dictionary=None):
     """Dictionary entries matching a code, a name or an AAP/2 word (in any category)."""
     d = dictionary or Dictionary.load()
     value = str(code_or_name).strip()
-    if value.isdigit():
+    if is_ascii_number(value):
         entry = d.entry(int(value))
         return [entry] if entry else []
     found = [d.entry(d.by_name[c][value.upper()]) for c in d.by_name if value.upper() in d.by_name[c]]

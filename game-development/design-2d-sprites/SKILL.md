@@ -96,7 +96,11 @@ load the per-frame PNGs.
 
 - **Silhouette view:** the character is recognizable and its pose reads; in a walk, the legs
   and arms change the shape, not only the colors inside it. Most failures show here first.
-- **Gray view:** face, clothes and accessories separate by value.
+- **Gray view:** face, clothes and accessories separate by value; the check warns about
+  touching materials whose base tones are close in brightness and hue.
+- **Face and hands:** at 1x the eyes sit on the middle line or below, the mouth is in the
+  skin's shadow tone, and each hand is wider than the wrist with a shape that shows the
+  action (fist, open, relaxed); compare with the 32 px example in craft.md.
 - **Craft:** one light direction in every frame, 3 tones per material, outline by material,
   3/4 view with a line of action, no orphan pixels (craft.md).
 - **Baseline:** the feet stay on the same row in every grounded frame.

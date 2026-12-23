@@ -212,9 +212,13 @@ def _malformed(d, path, message):
 TEXT_VERSION = 2
 TEXT_PREFIX = f"AAP/{TEXT_VERSION}"
 ID_VALUE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$")
-INT_VALUE = re.compile(r"^-?\d{1,12}$")
+INT_VALUE = re.compile(r"^-?[0-9]{1,12}$")
 UPPER_WORD = re.compile(r"^[A-Z][A-Z0-9_]*$")
-CONDITION = re.compile(r"^([A-Z][A-Z0-9_]*)(>=|<=|==|!=|>|<)(-?\d{1,12}):([A-Z][A-Z0-9_]*)$")
+CONDITION = re.compile(r"^([A-Z][A-Z0-9_]*)(>=|<=|==|!=|>|<)(-?[0-9]{1,12}):([A-Z][A-Z0-9_]*)$")
+# The same shapes with any Unicode digit: they only tell a number written in another
+# writing system ("৪০" reads 80 to a person and is 40) from a value that is not a number.
+ANY_DIGITS_INT = re.compile(r"^-?\d{1,12}$")
+ANY_DIGITS_CONDITION = re.compile(r"^([A-Z][A-Z0-9_]*)(>=|<=|==|!=|>|<)(-?\d{1,12}):([A-Z][A-Z0-9_]*)$")
 MAX_VALUE = 512
 MAX_CONTENT = 2000
 
@@ -239,6 +243,21 @@ def bad_characters(text, allow_newline=False):
         if cat in ("Cc", "Cf", "Co", "Cs", "Cn", "Zl", "Zp", "Zs"):
             found.append(f"U+{ord(ch):04X}")
     return found
+
+
+def foreign_digits(text):
+    """Code points of digits other than 0-9 in text, such as Bengali "৪" (U+09EA)."""
+    return sorted({f"U+{ord(ch):04X}" for ch in text if ch.isdigit() and not "0" <= ch <= "9"})
+
+
+def is_ascii_number(text):
+    """True when text is a non-negative integer written only with the digits 0-9."""
+    return isinstance(text, str) and bool(text) and all("0" <= ch <= "9" for ch in text)
+
+
+def _foreign_digits_message(key, value):
+    return (f"{key} uses digits from another writing system ({', '.join(foreign_digits(value))}): "
+            "a person can read them as another number; write numbers with the digits 0-9")
 
 
 def _issue(d, reason, path, message):
@@ -405,7 +424,10 @@ def parse_text(text, dictionary=None):
         elif key == "if":
             m = CONDITION.match(value)
             if not m:
-                errors.append(_issue(d, "INVALID_VALUE", "if", "condition is FIELD<op>integer:ACTION"))
+                if ANY_DIGITS_CONDITION.match(value):
+                    errors.append(_issue(d, "INVALID_VALUE", "if", _foreign_digits_message("if", value)))
+                else:
+                    errors.append(_issue(d, "INVALID_VALUE", "if", "condition is FIELD<op>integer:ACTION"))
                 continue
             field, op, number, action = m.groups()
             fcode, acode = d.from_word(field, "field"), d.from_word(action, "action")
@@ -425,6 +447,8 @@ def parse_text(text, dictionary=None):
             code = d.from_word(key, "field")
             if code is None:
                 errors.append(_issue(d, "UNKNOWN_CODE", key, f"{key!r} is not a field word"))
+            elif not quoted and not INT_VALUE.match(value) and ANY_DIGITS_INT.match(value):
+                errors.append(_issue(d, "INVALID_VALUE", key, _foreign_digits_message(key, value)))
             elif quoted or not INT_VALUE.match(value):
                 errors.append(_issue(d, "INVALID_VALUE", key, f"{key} takes an integer"))
             else:

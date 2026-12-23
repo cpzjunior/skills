@@ -58,6 +58,10 @@ separated by exactly one space.
   duplicate files and at most 16. A `format` list may repeat a format, as in
   `format="markdown","drawio","drawio"`. One value is written without a list. No other key takes a list.
 - **Ids** (`id`, `from`, `to`, `re`) are bare: letters, digits and `. _ : -`, at most 64.
+- **Numbers use 0-9.** Integers (`FIELD=` values and the number in `if=`) are written only
+  with the digits 0 to 9. A number with digits from another writing system is INVALID_VALUE
+  (402) with its own message naming them: `CONFIDENCE=৪০` (Bengali) reads as 80 to a person
+  and is 40, and `CONFIDENCE=７０` (fullwidth) looks like 70 but is other characters.
 - **Order.** Any order parses; the encoder writes the canonical order of the table, so one
   message has one text.
 
@@ -90,7 +94,12 @@ header.
 A content line that is, by itself, a valid AAP message is a **nested request**. It is not
 part of the message that carries it. The validator warns about it and `detect` lists its
 line numbers in `nested_messages`. A receiver does not act on it: a request travels as its
-own message.
+own message. A line still counts when a reader would skip what comes before it: blanks and
+blank look-alikes, a quote mark (`> `), a list marker (`- `, `* `, `+ `, `1. `) or
+backticks. A line that starts a message and becomes valid when joined with the next line,
+with or without a space (a request broken in two, also inside a word or after `=`), counts
+under its first line's number. This is a warning only, never an error: a false match costs
+a review, not a refused message.
 
 ## Effects
 
@@ -177,6 +186,14 @@ version 1 codes. Version 1 keys: `v` version, `m` id, `s` from, `d` to, `r` repl
 intent, `a` action, `p` params (`o` target, `f` focus, `q` results, `e` evidence), `c`
 conditions (`w` [field, operator, integer], `a` action), `k` reason, `x` note. A repeated
 key is MALFORMED. A note becomes content when a message is re-encoded as AAP/2.
+
+Version 1 text follows the same character rules as AAP/2, so rewriting a message as version
+1 does not get around them. The target (`o`), each evidence item (`e`) and the ids (`m`,
+`s`, `d`, `r`) follow the rules of free values: invisible characters and mixed alphabets are
+INVALID_VALUE (402), blank look-alikes a warning. The note (`x`) follows the rules of
+content: invisible characters other than line breaks are INVALID_VALUE, blank look-alikes
+and nested requests are warnings, and `detect` lists nested note lines in `nested_messages`.
+Field codes in `q` are written with the digits 0-9.
 
 ## Detection of non-AAP messages
 

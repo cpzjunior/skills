@@ -13,6 +13,7 @@ from dark to light, one ramp per material).
 """
 
 import argparse
+import colorsys
 import json
 import struct
 import sys
@@ -28,6 +29,9 @@ SYMMETRY_LIMIT = 0.8        # share of cells equal to their mirror that reads as
 NEAR_BLACK = 0.12           # relative luminance under which a neutral color counts as black
 OUTLINE_SHARE = 0.9         # share of outline cells in one color that makes the outline uniform
 NEAR_SAME = 0.03            # share of changed pixels under which a frame repeats the one before it
+CLOSE_LUMINANCE = 0.10      # luminance gap under which two touching materials' base tones read alike
+CLOSE_HUE = 30              # hue gap in degrees under which the same two tones also share a color
+GRAY_SATURATION = 0.15      # saturation under which a tone has no hue to tell it apart
 SILHOUETTE = (16, 16, 16, 255)
 SILHOUETTE_BACKGROUND = (220, 220, 220, 255)
 
@@ -174,13 +178,64 @@ def changed_share(before, after):
     return sum(cell(before, x, y) != after[y][x] for x, y in cells) / len(cells)
 
 
+def base_tone(keys):
+    """The base of a ramp listed from dark to light: its middle key."""
+    return keys[len(keys) // 2]
+
+
+def hue_gap(a, b):
+    """Hue distance in degrees between two RGBA colors; 0 when both are near gray, 180
+    when only one is (color alone tells them apart)."""
+    (ha, sa), (hb, sb) = [colorsys.rgb_to_hsv(*(c / 255 for c in color[:3]))[:2] for color in (a, b)]
+    gray_a, gray_b = sa < GRAY_SATURATION, sb < GRAY_SATURATION
+    if gray_a or gray_b:
+        return 0.0 if gray_a and gray_b else 180.0
+    gap = abs(ha - hb) * 360
+    return min(gap, 360 - gap)
+
+
+def touching_materials(data, materials):
+    """Pairs of materials whose pixels touch (4 directions) in any frame. Two keys that share
+    a ramp are not a border: they are one material's tones. Each ramp's darkest tone is left
+    out, because it is the outline and is often lent to another material's edge."""
+    owners = {}
+    for name, keys in materials.items():
+        for k in keys[1:]:
+            owners.setdefault(k, set()).add(name)
+    pairs = set()
+    for spec in data["animations"].values():
+        for frame in spec["frames"]:
+            for y, row in enumerate(frame):
+                for x, key in enumerate(row):
+                    for dx, dy in ((1, 0), (0, 1)):
+                        other = cell(frame, x + dx, y + dy)
+                        a, b = owners.get(key), owners.get(other)
+                        if a and b and not a & b:
+                            pairs.update(tuple(sorted((m, n))) for m in a for n in b)
+    return sorted(pairs)
+
+
+def close_materials(data, materials):
+    """(material, material, luminance gap, hue gap) for touching materials whose base tones
+    are close both in brightness and in hue, so the parts merge at small size."""
+    palette = data["_palette"]
+    found = []
+    for a, b in touching_materials(data, materials):
+        ca, cb = palette[base_tone(materials[a])], palette[base_tone(materials[b])]
+        light, hue = abs(luminance(ca) - luminance(cb)), hue_gap(ca, cb)
+        if light < CLOSE_LUMINANCE and hue < CLOSE_HUE:
+            found.append((a, b, light, hue))
+    return found
+
+
 def is_near_black(color):
     """True for a dark color with almost no hue, the flat black outline of amateur sprites."""
     return luminance(color) < NEAR_BLACK and max(color[:3]) - min(color[:3]) < 24
 
 
 def warnings(data):
-    """Return soft problems an illustrator would catch: noise, flat color, stiff poses, dead frames."""
+    """Return soft problems an illustrator would catch: noise, flat color, stiff poses, dead frames,
+    touching materials that read as one."""
     found = []
     palette = data["_palette"]
     opaque = [k for k, v in palette.items() if v[3] > 0]
@@ -198,6 +253,10 @@ def warnings(data):
             if len(tones) < MIN_TONES:
                 found.append(f"material {name!r} shows {len(tones)} tone(s) in the frames; "
                              f"use shadow, base and light ({MIN_TONES}) so it has volume")
+        for a, b, light, hue in close_materials(data, materials):
+            found.append(f"materials {a!r} and {b!r} touch and their base tones are close in brightness "
+                         f"({light:.0%} apart, under {CLOSE_LUMINANCE:.0%}) and in hue ({hue:.0f} degrees, "
+                         f"under {CLOSE_HUE}); make one lighter or darker, or move its hue, so the parts separate")
 
     outline = [k for spec in data["animations"].values() for f in spec["frames"] for k in outline_keys(f)]
     if outline:
