@@ -1,7 +1,8 @@
 # Inferring size and frames
 
 Users rarely know the sprite size or how many frames an animation needs, and asking them
-gives guesses. Derive both, then show them in one table to confirm.
+gives guesses. Derive both, then show them in one table to confirm, unless an approved art
+plan already fixed them (SKILL.md, step 1).
 
 ## Source of the numbers
 
@@ -43,6 +44,19 @@ Start from the mechanics: each player-visible state needs an animation, and noth
 | Top-down movement in 4 directions | walk per direction | 4 each; draw left, mirror for right |
 
 Fps: idle 2 to 4, walk 8, run 12, action 12.
+
+An object that turns freely, such as a boat or a car seen from above, either has its headings
+drawn one by one (8 headings, `kind: object`) or is one sprite rotated in real time. Draw the
+headings when the sprite is small (up to about 24 px) or its light must stay fixed, because
+rotating pixel art in real time breaks the pixel grid and turns the light with the object;
+rotate in real time when the sprite is large, lit from above, or turns smoothly through many
+angles, and snap the angle to steps of 22.5 or 45 degrees to keep the edges clean.
+
+Drawn headings go in one fixed order, so the game and the sheet agree: frame 0 points east
+(right), and each next frame turns 45 degrees counterclockwise as seen on screen (east,
+northeast, north, northwest, west, southwest, south, southeast). The game picks the frame from
+the movement direction with `index = ((int)MathF.Round(MathF.Atan2(-dy, dx) / (MathF.PI / 4)) % 8 + 8) % 8`;
+`dy` is negated because screen y grows downward, and the `+ 8` keeps negative angles in 0 to 7.
 
 ## Confirmation table
 

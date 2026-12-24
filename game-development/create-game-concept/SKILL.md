@@ -1,0 +1,91 @@
+---
+name: create-game-concept
+description: Interview the player until a game idea is complete, then write it as a bilingual game concept (README.pt-BR.md canonical, README.md in English) in the beginner or advanced format of the project-ideas game-concepts category. Use when the user wants to create, detail, write down or formalize an idea for a game, even when they only have a theme, a genre or a joke, and as the first phase of create-monogame-pipeline.
+---
+
+# Create a game concept
+
+A concept is the contract for every later phase: the game is built, playtested and
+refined against it. A vague or invented concept produces a game nobody asked for, so the
+skill interviews until each section has the user's own decisions, and writes nothing
+before that.
+
+The format comes from the `game-concepts` category of
+[cpzjunior/project-ideas](https://github.com/cpzjunior/project-ideas)
+(`.skills/create-project-idea/SKILL.md` and `game-concepts/CATEGORY.md`). It is copied into
+[references/format.md](references/format.md) so this skill works without that repository.
+When both exist, the repository's `CATEGORY.md` wins: read it and say which rules changed.
+Look for a clone where the user says, or next to the current repository (`../project-ideas`);
+do not search the whole disk.
+
+Talk in the user's language. The documents are always pt-BR (canonical) and English.
+
+## Workflow
+
+1. **Collect the seed.** Restate the idea in one sentence and ask the variant now, because
+   it sets how deep the interview goes:
+   - `beginner`: premise, objective and 4 to 7 core mechanics. Fits a first game or a
+     small didactic game (one core loop, one progression).
+   - `advanced`: the experience, gameplay pillars, progression and relevant systems.
+   If the concept will be built with `create-didactic-monogame`, recommend `beginner` unless
+   the user wants a large game, because the build plan grows with every system.
+2. **Interview** with the checklist below. Ask at most three questions per message, each
+   with two or three concrete options plus "other", because players answer options faster
+   than blank questions. Mark an option you suggest as a suggestion; it becomes part of the
+   concept only after the user picks or accepts it. Skip a question the user already
+   answered.
+3. **Check feasibility** when the concept goes to a MonoGame build: it must be 2D and run
+   offline on one machine. Point out, without dropping them, the items that need 3D, online
+   play, voice or large content, and ask whether to keep, simplify or move them to a later
+   version.
+4. **Show a summary** of every decision (title, premise, objective, mechanics, references,
+   variant) and ask whether it is complete. Go back to the interview for what is missing.
+5. **Write `README.pt-BR.md`**, following [references/format.md](references/format.md).
+6. **Translate to `README.md`** in the same pass (rules in format.md).
+7. **Validate** with the checklist in format.md.
+8. **Deliver** both documents for review, with the variant and the proposed slug. Then
+   offer to save them:
+   - inside the game folder, as `concept/README.pt-BR.md` and `concept/README.md`, when
+     called by `create-monogame-pipeline`;
+   - in a local clone of project-ideas, as
+     `game-concepts/<variant>/<english-kebab-slug>/`, only if the user has one and asks.
+   Inside `create-monogame-pipeline`, saving to `concept/` is part of the phase and needs no
+   separate request. Anywhere else, write files only when the user asks. Never commit to
+   project-ideas, because it is curated by its maintainer.
+
+## Interview checklist
+
+The concept is complete when every line has an answer from the user.
+
+| Section | Beginner | Advanced, in addition |
+|---|---|---|
+| Title | Name and subtitle, `Name: Subtitle`, in English (the category keeps English titles in both files) | |
+| Concept | Who the player is, where it happens, what makes it different, the tone (serious, absurd, cozy) | The experience in a few paragraphs; the world and its rules |
+| Objective | What the player wants to achieve and how a session or the game ends | Short and long goals |
+| Mechanics | 4 to 7 actions or systems the player uses, each in one line | Pillars, progression, systems (economy, crafting, AI), with enough detail to show how they play |
+| References | Real games, sports, genres or works that inspired it | |
+
+Ask about what the player does before what the game looks like, because mechanics decide
+whether the idea is a game at all. A theme with no action ("a game about bureaucracy") needs
+at least one verb ("stamp, reject, hide") before the objective makes sense.
+
+## Rules
+
+- Keep concept, objective and mechanics distinct and consistent: the concept says what the
+  game is, the objective what the player wants, the mechanics how the player gets it.
+- Put the numbers and end conditions the user gave (a night lasts 3 minutes, three misses
+  end the run) in the Objective, in their words, even in a beginner concept, because they
+  define how a session ends; a mechanic may repeat them.
+- Describe design decisions as proposals, never as validated ("the reputation system makes
+  the career feel earned" is a claim nobody tested).
+- Do not invent references, games, studies or numbers. List a reference only when it is
+  real; when unsure, ask or leave it out.
+- Do not copy the subject or wording of the example concepts, or of an existing game the user
+  mentions; use them for depth and structure only.
+- Add `## Implementações` (`## Implementations`) only when the user gives a real repository.
+
+## Improving this skill
+
+At the end of a task, propose new entries for a `Lessons learned` section: problems that cost
+a fix and could happen again, one line each with the reason. Skip what the skill already
+says. Add them to this file only after the user approves.

@@ -38,14 +38,19 @@ manager, audio renderer, build and release scripts) with shell commands and repl
 namespace; do not retype them or create a shared library, so each repository reads on its
 own. Then search for leftovers of the old game's name.
 
+Reusing a base game is optional. Without a local clone (no git access, or the GitHub API is
+refused), read a reference's `README.ai.md` and files only for consultation, through raw URLs
+such as `https://raw.githubusercontent.com/cpzjunior/slinky-escape/HEAD/README.ai.md`, and write the generic files from this skill and its references instead.
+
 ## Workflow
 
-1. Read the game concept.
+1. Read the game concept. A concept written by `create-game-concept` (or a `game-concepts`
+   document from project-ideas) is the expected input; its mechanics are the scope.
 2. Present a short plan: core loop, mechanics, modes, stages, what is reused and the
    decisions that really need the user. Propose defaults for the rest.
 3. After approval, build in this order, with a task list: scaffold, Core rules and
    tests, controllers and AI, progression, scenes and rendering, screenshot and video
-   capture, texts, audio, icon, docs, release script, verification.
+   capture, texts, audio, icon, docs, release script (if planned), verification.
 4. Finish with what changed, how it was verified and what still needs a real build and
    playtest.
 5. Propose new entries for "Lessons learned": problems that cost a fix in this game and could
@@ -54,20 +59,23 @@ own. Then search for leftovers of the old game's name.
 
 ## Project layout
 
+Lines marked *optional* exist only when the plan includes that feature (see "Optional
+features"); the rest is the minimum every game has.
+
 ```
 Directory.Build.props        net10.0, Nullable, ImplicitUsings off, TreatWarningsAsErrors
-<Game>.sln
+<Game>.slnx                  what `dotnet new sln` makes on .NET 10; a .sln also works
 .config/dotnet-tools.json    MonoGame content builder (MGCB)
 src/<Game>/
-  <Game>.csproj              DesktopGL, GenerateDocumentationFile, <Version>, icon
+  <Game>.csproj              DesktopGL, GenerateDocumentationFile, <Version>; icon optional
   Core/                      pure C# (System.Numerics): rules, physics, AI, progression, events
-  Scenes/  UI/  Rendering/  Input/  Audio/  Localization/  Settings/
+  Scenes/  UI/  Rendering/  Input/  Localization/  Settings/  (Audio/ optional)
   Rendering/FrameCapture.cs  screenshot (F2) and video (F3) capture
   Content/Fonts/             OFL TTFs + .spritefont (Latin-1)
-  Content/Lang/*.json        en, pt-BR, es, it, de
+  Content/Lang/*.json        en; pt-BR, es, it, de optional
   GameInfo.cs                title, version, IsDebugBuild
-tests/<Game>.Tests/          xUnit: rules, physics, AI, progression, texts, audio
-scripts/publish.ps1
+tests/<Game>.Tests/          xUnit: rules, physics, AI, texts; progression, audio optional
+scripts/publish.ps1          optional: release script
 docs/NN-topic/README*.md
 ```
 
@@ -129,7 +137,8 @@ None is mandatory. Propose in the plan only the ones that fit the game.
   `| 🇺🇸 [en](README.md) | 🇧🇷 [pt-BR](README.pt-BR.md) | 🤖 [ai](README.ai.md) |`
   followed by `|---|---|---|`.
 - Numbered chapters in `docs/`: architecture, game loop and physics, how-to recipes
-  (including screenshot and video capture), progression design, audio. Show small code snippets and worked numbers, compare with a
+  (including screenshot and video capture); progression design and audio only when the game
+  has them. Show small code snippets and worked numbers, compare with a
   business application where it helps. Record the balance-simulation results.
 - Each game is independent: its docs never mention or compare it with other games built with this skill.
 - `CONTRIBUTING` in the same three formats and an MIT `LICENSE`. Credit the original
@@ -139,8 +148,8 @@ None is mandatory. Propose in the plan only the ones that fit the game.
 
 ## Release
 
-`scripts/publish.ps1` (PowerShell 7) checks that `<Version>` equals `GameInfo.Version`,
-runs the tests, publishes a self-contained Release build per runtime (default `win-x64`
+Optional: propose it in the plan. `scripts/publish.ps1` (PowerShell 7) checks that
+`<Version>` equals `GameInfo.Version`, runs the tests, publishes a self-contained Release build per runtime (default `win-x64`
 and `linux-x64`), adds README and LICENSE, removes `.pdb` and XML docs, zips each build into
 `artifacts/release/<version>/` and prints SHA-256 hashes. Release notes stay short.
 
@@ -150,7 +159,16 @@ and `linux-x64`), adds README and LICENSE, removes `.pdb` and XML docs, zips eac
 - Balance by simulation: weak, medium and strong AI profiles play hundreds of matches per
   stage; tune by win rate until the first stage is really easy and the last still hard.
   AI errors grow with speed or difficulty; an AI that never misses is unbeatable.
-- Measure the longest translation with the real fonts; wrap or shorten what overflows.
+  Check that the profiles give different results on the middle and late stages: when they
+  do not, either the stage sits at a floor or ceiling (all lose or all win; retune it) or the
+  bot measures its strategy instead of its skill (make the profiles differ in reaction, aim
+  and errors).
+- Measure the longest translation with the real fonts in a test, not by eye: load each
+  `SpriteFont` (a test that runs the game for one frame, run with `xvfb-run -a dotnet test` on
+  a machine without a display, or a Debug check at startup) and compare
+  `SpriteFont.MeasureString` of every localized text with the width of the area that draws it,
+  taken from the same layout constants the drawing code uses; wrap or shorten what overflows. A pt-BR HUD overlap passed a review
+  of captures and appeared only later.
 - If the environment cannot restore NuGet packages, compile Core and tests against a small
   xUnit stub and type-check the game against a minimal MonoGame API stub.
 - Unit test `CaptureFiles` names and folders. Without a real build, type-check
@@ -174,3 +192,5 @@ and `linux-x64`), adds README and LICENSE, removes `.pdb` and XML docs, zips eac
   after a restart); until then F3 reports that ffmpeg is missing.
 - Stopping the game with the debugger's Stop button kills the process and can leave a
   broken MP4: stop with F3 or close the window.
+- `Environment.GetFolderPath(SpecialFolder.ApplicationData)` returns "" when the folder does not exist (a fresh Linux home has no `~/.config`), and with `SpecialFolderOption.Create` it throws (`IOException`, `UnauthorizedAccessException`) when the home is not writable: try ApplicationData with `Create`, then the user profile, then `Path.GetTempPath()`, catching those exceptions, and show a notice on screen when the saves go to the temp folder, because the empty path sent the saves next to the executable and the read-only home threw on start, and both crashed the game.
+- File-based `dotnet run` scripts (seen with .NET SDK 10.0.116) take `Directory.Build.props`: add explicit usings, and `#:property PublishAot=false` when the script calls trimming-unsafe APIs such as `JsonSerializer`, because missing implicit usings and AOT warnings (IL2026, IL3050) fail the build under `TreatWarningsAsErrors`; and run a script with `#:project` with `--no-cache`, because it reuses its cached build after the project changes and the balance simulation printed old numbers in silence.

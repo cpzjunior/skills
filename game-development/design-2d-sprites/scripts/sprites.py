@@ -8,8 +8,10 @@ Usage:
 A sprite file holds a palette (one character per color, "." is transparent) and
 animations, each a list of frames, each frame a list of strings of equal width.
 Optional keys: "pivot" (pixel index [x, y] the game places on the ground), "facing"
-("right" or "left", the way the drawn frames look) and "materials" (name -> palette keys
-from dark to light, one ramp per material).
+("right" or "left", the way the drawn frames look), "materials" (name -> palette keys
+from dark to light, one ramp per material) and "kind" ("character", "object", "ui" or
+"effect"; the character warnings apply only to "character", the default when it is missing,
+and the detached and noisy pixel warnings do not apply to "effect", whose loose drops are the drawing).
 """
 
 import argparse
@@ -32,6 +34,7 @@ NEAR_SAME = 0.03            # share of changed pixels under which a frame repeat
 CLOSE_LUMINANCE = 0.10      # luminance gap under which two touching materials' base tones read alike
 CLOSE_HUE = 30              # hue gap in degrees under which the same two tones also share a color
 GRAY_SATURATION = 0.15      # saturation under which a tone has no hue to tell it apart
+KINDS = ("character", "object", "ui", "effect")
 SILHOUETTE = (16, 16, 16, 255)
 SILHOUETTE_BACKGROUND = (220, 220, 220, 255)
 
@@ -76,6 +79,8 @@ def load(path):
     data["pivot"] = pivot
     if data.setdefault("facing", "right") not in ("right", "left"):
         raise SpriteError(f"facing {data['facing']!r} must be \"right\" or \"left\"")
+    if data.setdefault("kind", "character") not in KINDS:
+        raise SpriteError(f"kind {data['kind']!r} must be one of {', '.join(KINDS)}")
     for name, keys in data.get("materials", {}).items():
         missing = set(keys) - set(palette)
         if missing:
@@ -235,8 +240,17 @@ def is_near_black(color):
 
 def warnings(data):
     """Return soft problems an illustrator would catch: noise, flat color, stiff poses, dead frames,
-    touching materials that read as one."""
+    touching materials that read as one.
+
+    Four checks are about a character's body and apply only to kind "character": tones per
+    material, nearly identical frames, the feet's baseline and a symmetric first pose. A boat
+    seen from above, a panel or a splash has none of those and is symmetric or flat by design.
+    The detached and noisy pixel checks skip kind "effect": the loose drops of a splash or the
+    sparks of a hit are the drawing, not dirt.
+    """
     found = []
+    character = data.get("kind", "character") == "character"
+    effect = data.get("kind") == "effect"
     palette = data["_palette"]
     opaque = [k for k, v in palette.items() if v[3] > 0]
     if len(opaque) > MAX_COLORS:
@@ -248,7 +262,7 @@ def warnings(data):
         found.append("no \"materials\": list each main material's ramp from dark to light "
                      f"({MIN_TONES} tones) so the shading can be checked")
     else:
-        for name, keys in materials.items():
+        for name, keys in (materials.items() if character else ()):
             tones = [k for k in dict.fromkeys(keys) if k in used]
             if len(tones) < MIN_TONES:
                 found.append(f"material {name!r} shows {len(tones)} tone(s) in the frames; "
@@ -275,14 +289,14 @@ def warnings(data):
                 found.append(f"{anim}[{i}] is empty")
                 continue
             bottoms.add(rows[-1])
-            single = orphans(frame, materials)
+            single = [] if effect else orphans(frame, materials)
             floating += [(i, x, y) for x, y, kind in single if kind == "floating"]
             specks = [(x, y) for x, y, kind in single if kind == "speck"]
             if len(specks) > ORPHAN_LIMIT:
                 noisy.append(f"[{i}] at {specks}")
             if i and frame == frames[i - 1]:
                 found.append(f"{anim}[{i}] is identical to {anim}[{i - 1}]; change the pose or drop the frame")
-            elif i and (share := changed_share(frames[i - 1], frame)) < NEAR_SAME:
+            elif character and i and (share := changed_share(frames[i - 1], frame)) < NEAR_SAME:
                 found.append(f"{anim}[{i}] changes only {share:.1%} of the pixels of {anim}[{i - 1}] "
                              f"(under {NEAR_SAME:.0%}); move a whole part, such as the body one pixel "
                              "down or an arm to a new angle, or drop the frame")
@@ -293,10 +307,10 @@ def warnings(data):
             found.append(f"{anim}: {len(noisy)} frame(s) with isolated single pixels that read as noise, "
                          f"first {noisy[0]}; "
                          "merge them into clusters of 2 or more")
-        if len(bottoms) > 1 and not spec.get("airborne", False):
+        if character and len(bottoms) > 1 and not spec.get("airborne", False):
             found.append(f"{anim}: lowest opaque row changes between frames {sorted(bottoms)}; "
                          "feet should stay on one baseline unless the animation sets \"airborne\": true")
-        score = symmetry(frames[0])
+        score = symmetry(frames[0]) if character else 0.0
         if score >= SYMMETRY_LIMIT:
             found.append(f"{anim}[0] is {score:.0%} mirror-symmetric; turn it to a 3/4 view or shift the "
                          "weight so the pose has a line of action")
