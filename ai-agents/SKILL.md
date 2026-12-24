@@ -11,3 +11,4 @@ Read only the skill that matches the task.
 |---|---|
 | Send, receive or audit unambiguous, compact messages between agents (AAP) | `auditable-agent-protocol/SKILL.md` |
 | Create, review or fix a developer's personal instructions for an agent | `customize-dev-instructions/SKILL.md` |
+| Turn a documentation (site, OpenAPI, .NET XML doc, Markdown) into a domain of themed skills | `doc-to-skills/SKILL.md` |
