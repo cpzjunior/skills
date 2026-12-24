@@ -1,5 +1,6 @@
 {
   "name": "detective",
+  "kind": "character",
   "size": [
     20,
     24

@@ -1,7 +1,8 @@
 # Inferring size and frames
 
 Users rarely know the sprite size or how many frames an animation needs, and asking them
-gives guesses. Derive both, then show them in one table to confirm.
+gives guesses. Derive both, then show them in one table to confirm, unless an approved art
+plan already fixed them (SKILL.md, step 1).
 
 ## Source of the numbers
 
@@ -43,6 +44,13 @@ Start from the mechanics: each player-visible state needs an animation, and noth
 | Top-down movement in 4 directions | walk per direction | 4 each; draw left, mirror for right |
 
 Fps: idle 2 to 4, walk 8, run 12, action 12.
+
+An object that turns freely, such as a boat or a car seen from above, either has its headings
+drawn one by one (8 headings, `kind: object`) or is one sprite rotated in real time. Draw the
+headings when the sprite is small (up to about 24 px) or its light must stay fixed, because
+rotating pixel art in real time breaks the pixel grid and turns the light with the object;
+rotate in real time when the sprite is large, lit from above, or turns smoothly through many
+angles, and snap the angle to steps of 22.5 or 45 degrees to keep the edges clean.
 
 ## Confirmation table
 

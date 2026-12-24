@@ -170,6 +170,49 @@ class WarningTests(unittest.TestCase):
             self.assertTrue(any(word in w for w in found), word)
 
 
+class KindTests(unittest.TestCase):
+    """Only a character has feet, a pose and a body; objects, UI and effects skip those checks."""
+
+    SYMMETRIC = [".obo.", "obcbo", ".obo.", ".o.o."]
+
+    def body_warnings(self, top=None):
+        """Warnings for sprites that trip each of the four character checks, with top-level
+        keys such as "kind" added to each sprite file."""
+        cases = {
+            "baseline": sprite([["..", "oo"], ["oo", ".."]]),
+            "symmetric": sprite([self.SYMMETRIC]),
+            "tone": sprite([["ab", "ab"]], materials={"coat": "abc"}),
+            "changes only": sprite([["b" * 10] * 10, ["c" + "b" * 9] + ["b" * 10] * 9]),
+        }
+        return {word: warns({**data, **(top or {})}, word) for word, data in cases.items()}
+
+    def test_missing_kind_keeps_every_character_warning(self):
+        for word, found in self.body_warnings().items():
+            self.assertTrue(found, word)
+        self.assertEqual(loaded(sprite([["oo"]]))["kind"], "character")
+
+    def test_explicit_character_warns_like_the_default(self):
+        self.assertEqual(self.body_warnings({"kind": "character"}), self.body_warnings())
+
+    def test_object_ui_and_effect_skip_the_character_warnings(self):
+        for kind in ("object", "ui", "effect"):
+            for word, found in self.body_warnings({"kind": kind}).items():
+                self.assertEqual(found, [], f"{kind}: {word}")
+
+    def test_other_kinds_keep_the_shared_warnings(self):
+        identical = {**sprite([["..", "oo"], ["..", "oo"]]), "kind": "object"}
+        self.assertTrue(warns(identical, "identical"))
+        black = {**sprite([[".ooo.", "obbbo", "obcbo", ".ooo."]]), "kind": "ui"}
+        self.assertTrue(warns(black, "outline"))
+        self.assertTrue(warns(black, "materials"))
+        floating = {**sprite([["o....", ".....", "..ooo", "..ooo"]]), "kind": "effect"}
+        self.assertTrue(warns(floating, "detached"))
+
+    def test_unknown_kind_is_an_error(self):
+        with self.assertRaisesRegex(sprites.SpriteError, "kind"):
+            loaded({**sprite([["oo"]]), "kind": "item"})
+
+
 class MaterialContrastTests(unittest.TestCase):
     PALETTE = {".": "transparent", "a": "#3a2418", "b": "#7a5030", "c": "#b88050",   # brown
                "d": "#40281c", "e": "#80542e", "f": "#c08a58",                       # brown, close

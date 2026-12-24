@@ -20,9 +20,13 @@ Talk in the user's language.
    virtual resolution, grid and mechanics when there is a game; otherwise ask only the
    platform (PC, mobile, web, handheld) and the screen resolution. Show one table with the
    proposed sprite size, animations and frames per animation, and let the user confirm or
-   change it.
+   change it. Inside a pipeline that already approved an art plan (such as
+   `refine-art-monogame`), that approval is the confirmation for what it settled: do not ask
+   again about the sizes or the style it fixed, say which approved plan they come from, and
+   ask only what it left open.
 2. **Write the character sheet** with [references/character-sheet.md](references/character-sheet.md),
-   including the style question, in the same message as the table. When the user references
+   including the style question (skipped when an approved art plan fixed the style, as in
+   step 1), in the same message as the table. When the user references
    an existing character, translate it as that file says and show the translated sheet for
    confirmation before drawing.
 3. **Draw the base frame in the illustrator's order** from [references/craft.md](references/craft.md):
@@ -50,6 +54,7 @@ Talk in the user's language.
 ```json
 {
   "name": "detective",
+  "kind": "character",
   "size": [20, 24],
   "pivot": [11, 23],
   "facing": "right",
@@ -62,6 +67,11 @@ Talk in the user's language.
 }
 ```
 
+- **`kind`:** `character` (the default), `object`, `ui` or `effect`. Mark a boat, a tile or a
+  prop as `object`, an icon or a panel as `ui`, and a splash or a spark as `effect`, because the character checks
+  (baseline, symmetry, nearly identical frames, tones per material) fire on them without
+  meaning anything. Leave it out or use `character` for anything with a body, so those
+  checks stay on.
 - **Grid:** one character per color, `.` is transparent, every row has the same width.
 - **`pivot`:** the index of the pixel between the feet that the game places on the ground,
   counted from 0 at the top left. Mirroring moves it: in the mirrored frame it is at
@@ -72,15 +82,16 @@ Talk in the user's language.
   facings.
 - **`materials`:** each main material's ramp from dark to light (3 tones, the darkest may be
   its outline). Tones may be shared between ramps.
-- **`airborne`:** allows the feet to leave the baseline.
+- **`airborne`:** allows the feet to leave the baseline; only `kind: character` checks it.
 
 A complete example is in `examples/detective.json`.
 
 `python scripts/sprites.py check <file>` validates the file without rendering. Errors stop
 the render. Warnings must be fixed or explained to the user: more than 16 colors, no
-materials, a material with fewer than 3 tones, an outline that is all one near-black color,
-noisy or detached single pixels, a first frame that is a mirror image of itself, a frame
-identical to the previous one, feet that move.
+materials, an outline that is all one near-black color, noisy or detached single pixels, a
+frame identical to the previous one; and, only for `kind: character`, a material showing
+fewer than 3 tones, a first frame that is a mirror image of itself, a frame nearly identical
+to the previous one, feet that move.
 
 ## Sheet layout
 
