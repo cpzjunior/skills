@@ -58,7 +58,7 @@ features"); the rest is the minimum every game has.
 
 ```
 Directory.Build.props        net10.0, Nullable, ImplicitUsings off, TreatWarningsAsErrors
-<Game>.sln
+<Game>.slnx                  what `dotnet new sln` makes on .NET 10; a .sln also works
 .config/dotnet-tools.json    MonoGame content builder (MGCB)
 src/<Game>/
   <Game>.csproj              DesktopGL, GenerateDocumentationFile, <Version>; icon optional
@@ -186,5 +186,5 @@ and `linux-x64`), adds README and LICENSE, removes `.pdb` and XML docs, zips eac
   after a restart); until then F3 reports that ffmpeg is missing.
 - Stopping the game with the debugger's Stop button kills the process and can leave a
   broken MP4: stop with F3 or close the window.
-- `Environment.GetFolderPath(SpecialFolder.ApplicationData)` returns "" when the folder does not exist (a fresh Linux home has no `~/.config`): pass `SpecialFolderOption.Create` and fall back to the user profile, because the save path pointed next to the executable and the game crashed on start.
+- `Environment.GetFolderPath(SpecialFolder.ApplicationData)` returns "" when the folder does not exist (a fresh Linux home has no `~/.config`), and with `SpecialFolderOption.Create` it throws (`IOException`, `UnauthorizedAccessException`) when the home is not writable: try ApplicationData with `Create`, then the user profile, then `Path.GetTempPath()`, catching those exceptions, and show a notice on screen when the saves go to the temp folder, because the empty path sent the saves next to the executable and the read-only home threw on start, and both crashed the game.
 - File-based `dotnet run` scripts (seen with .NET SDK 10.0.116) take `Directory.Build.props`: add explicit usings, and `#:property PublishAot=false` when the script calls trimming-unsafe APIs such as `JsonSerializer`, because missing implicit usings and AOT warnings (IL2026, IL3050) fail the build under `TreatWarningsAsErrors`; and run a script with `#:project` with `--no-cache`, because it reuses its cached build after the project changes and the balance simulation printed old numbers in silence.

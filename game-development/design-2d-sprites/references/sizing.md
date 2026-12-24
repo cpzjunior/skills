@@ -52,6 +52,12 @@ rotating pixel art in real time breaks the pixel grid and turns the light with t
 rotate in real time when the sprite is large, lit from above, or turns smoothly through many
 angles, and snap the angle to steps of 22.5 or 45 degrees to keep the edges clean.
 
+Drawn headings go in one fixed order, so the game and the sheet agree: frame 0 points east
+(right), and each next frame turns 45 degrees counterclockwise as seen on screen (east,
+northeast, north, northwest, west, southwest, south, southeast). The game picks the frame from
+the movement direction with `index = ((int)MathF.Round(MathF.Atan2(-dy, dx) / (MathF.PI / 4)) % 8 + 8) % 8`;
+`dy` is negated because screen y grows downward, and the `+ 8` keeps negative angles in 0 to 7.
+
 ## Confirmation table
 
 | Item | Proposal | Why |

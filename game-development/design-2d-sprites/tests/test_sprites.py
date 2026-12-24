@@ -205,8 +205,16 @@ class KindTests(unittest.TestCase):
         black = {**sprite([[".ooo.", "obbbo", "obcbo", ".ooo."]]), "kind": "ui"}
         self.assertTrue(warns(black, "outline"))
         self.assertTrue(warns(black, "materials"))
-        floating = {**sprite([["o....", ".....", "..ooo", "..ooo"]]), "kind": "effect"}
+        floating = {**sprite([["o....", ".....", "..ooo", "..ooo"]]), "kind": "object"}
         self.assertTrue(warns(floating, "detached"))
+
+    def test_effect_skips_the_detached_and_noisy_pixel_warnings(self):
+        floating = sprite([["o....", ".....", "..ooo", "..ooo"]])
+        noisy = sprite([["aobob", "ooooo", "ooooo", "cooox"]])
+        self.assertTrue(warns(floating, "detached"))
+        self.assertTrue(warns(noisy, "noise"))
+        self.assertEqual(warns({**floating, "kind": "effect"}, "detached"), [])
+        self.assertEqual(warns({**noisy, "kind": "effect"}, "noise"), [])
 
     def test_unknown_kind_is_an_error(self):
         with self.assertRaisesRegex(sprites.SpriteError, "kind"):

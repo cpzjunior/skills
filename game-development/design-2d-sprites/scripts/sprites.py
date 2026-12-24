@@ -10,7 +10,8 @@ animations, each a list of frames, each frame a list of strings of equal width.
 Optional keys: "pivot" (pixel index [x, y] the game places on the ground), "facing"
 ("right" or "left", the way the drawn frames look), "materials" (name -> palette keys
 from dark to light, one ramp per material) and "kind" ("character", "object", "ui" or
-"effect"; the character warnings apply only to "character", the default when it is missing).
+"effect"; the character warnings apply only to "character", the default when it is missing,
+and the detached and noisy pixel warnings do not apply to "effect", whose loose drops are the drawing).
 """
 
 import argparse
@@ -244,9 +245,12 @@ def warnings(data):
     Four checks are about a character's body and apply only to kind "character": tones per
     material, nearly identical frames, the feet's baseline and a symmetric first pose. A boat
     seen from above, a panel or a splash has none of those and is symmetric or flat by design.
+    The detached and noisy pixel checks skip kind "effect": the loose drops of a splash or the
+    sparks of a hit are the drawing, not dirt.
     """
     found = []
     character = data.get("kind", "character") == "character"
+    effect = data.get("kind") == "effect"
     palette = data["_palette"]
     opaque = [k for k, v in palette.items() if v[3] > 0]
     if len(opaque) > MAX_COLORS:
@@ -285,7 +289,7 @@ def warnings(data):
                 found.append(f"{anim}[{i}] is empty")
                 continue
             bottoms.add(rows[-1])
-            single = orphans(frame, materials)
+            single = [] if effect else orphans(frame, materials)
             floating += [(i, x, y) for x, y, kind in single if kind == "floating"]
             specks = [(x, y) for x, y, kind in single if kind == "speck"]
             if len(specks) > ORPHAN_LIMIT:

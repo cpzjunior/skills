@@ -70,8 +70,9 @@ Talk in the user's language.
 - **`kind`:** `character` (the default), `object`, `ui` or `effect`. Mark a boat, a tile or a
   prop as `object`, an icon or a panel as `ui`, and a splash or a spark as `effect`, because the character checks
   (baseline, symmetry, nearly identical frames, tones per material) fire on them without
-  meaning anything. Leave it out or use `character` for anything with a body, so those
-  checks stay on.
+  meaning anything. An `effect` also skips the detached and noisy pixel checks, because its
+  loose drops or sparks are the drawing. Leave it out or use `character` for anything with a
+  body, so those checks stay on.
 - **Grid:** one character per color, `.` is transparent, every row has the same width.
 - **`pivot`:** the index of the pixel between the feet that the game places on the ground,
   counted from 0 at the top left. Mirroring moves it: in the mirrored frame it is at
@@ -88,8 +89,8 @@ A complete example is in `examples/detective.json`.
 
 `python scripts/sprites.py check <file>` validates the file without rendering. Errors stop
 the render. Warnings must be fixed or explained to the user: more than 16 colors, no
-materials, an outline that is all one near-black color, noisy or detached single pixels, a
-frame identical to the previous one; and, only for `kind: character`, a material showing
+materials, an outline that is all one near-black color, noisy or detached single pixels
+(except for `kind: effect`), a frame identical to the previous one; and, only for `kind: character`, a material showing
 fewer than 3 tones, a first frame that is a mirror image of itself, a frame nearly identical
 to the previous one, feet that move.
 
