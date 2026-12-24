@@ -138,6 +138,12 @@ Source: <documentation name> <version>, <address or path>, read on <YYYY-MM-DD>.
   reading the table in step 4.
 - Run the tests with `python -m unittest discover -s tests` from the skill folder.
 
+## Lessons learned
+
+- Check every field name and claim against the schema or page before writing it, because three details in a PokéAPI run came from memory, not the spec, and the check passed them.
+- Merge tags by the task a user does, not only by the script's merge hint, because the hint once sent a small group (machines) to the largest group (pokemon) instead of a group it serves.
+- Read each parameter's description, not only its name, because the PokéAPI spec lists a `q` filter that its own description says does not work on the public server.
+
 ## Improving this skill
 
 At the end of a task, propose new entries for a `Lessons learned` section: problems that cost

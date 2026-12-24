@@ -172,7 +172,7 @@ class Report:
 
 
 def check(domain):
-    domain = Path(domain)
+    domain = Path(domain).resolve()
     report = Report()
     listed = check_router(domain, report)
     folders = sorted(p.parent for p in domain.glob("*/SKILL.md"))

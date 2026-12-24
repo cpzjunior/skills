@@ -8,8 +8,9 @@ Usage:
 Grouping, in this order: the spec's x-tagGroups (a grouping of tags made by its authors),
 then each operation's first tag, then the first path segment after version prefixes such as
 /api or /v2. For each group it lists the operations, the schemas they use and, for a group
-with fewer operations than --small, the nearest group to merge it into (the one sharing the
-most schemas, then the most path segments), and each operation's security schemes. Schemas
+with fewer operations than --small, the nearest group to merge it into: the one sharing the
+most schemas, each weighted by how few groups use it, then the most path segments. A schema
+that many groups use (a shared summary) says little; one that only two groups use links them., and each operation's security schemes. Schemas
 are followed through every $ref, including request bodies, responses, parameters and
 schemas nested in other schemas. It never makes a group per endpoint.
 """
@@ -135,11 +136,16 @@ def segments(g):
 
 
 def nearest(g, others):
+    users = {}
+    for other in others:
+        for name in other["schemas"]:
+            users[name] = users.get(name, 0) + 1
     best, best_key = None, (0, 0)
     for other in others:
         if other is g:
             continue
-        key = (len(g["schemas"] & other["schemas"]), len(segments(g) & segments(other)))
+        weight = sum(1 / users[name] for name in g["schemas"] & other["schemas"])
+        key = (round(weight, 9), len(segments(g) & segments(other)))
         if key > best_key:
             best, best_key = other, key
     return best["name"] if best else None

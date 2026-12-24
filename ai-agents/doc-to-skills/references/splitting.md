@@ -34,7 +34,8 @@ or class, or when it mixes unrelated chores.
   200 lines even after moving lookup tables to `references/`.
 - **Merge** a theme into its nearest neighbor when it only makes sense together with it, or
   when it would have fewer than about 20 lines of guidance. The nearest neighbor is the one
-  that shares the most objects or schemas; `openapi_groups.py` suggests one for each small
+  that shares the objects or schemas few other themes use, because a summary every
+  theme links to says nothing; `openapi_groups.py` suggests one for each small
   group.
 - **Range:** 3 to 9 skills per documentation. Fewer is right for a small API or library;
   more may be right for a large platform, but first look for themes that could merge. When

@@ -58,6 +58,24 @@ class OpenApiGroupsTest(unittest.TestCase):
         self.assertTrue(member["small"])
         self.assertEqual(member["merge_into"], "book")
 
+    def test_merge_hint_is_not_won_by_the_largest_group(self):
+        def uses(tag, *names):
+            return {f"/{tag}/{n}": {"get": op([tag], n)} for n in names}
+        paths = {}
+        paths.update(uses("big", "Summary", "VersionRef", "Lang", *[f"Big{i}" for i in range(30)]))
+        paths.update(uses("items", "VersionRef", "MachineSummary", "Item"))
+        paths.update(uses("other1", "Summary", "Lang", "O1"))
+        paths.update(uses("other2", "Summary", "Lang", "O2"))
+        paths.update(uses("other3", "Lang", "O3"))
+        paths["/machines"] = {"get": op(["machines"], "Summary"),
+                              "post": op(["machines"], "VersionRef")}
+        paths["/machines/{id}"] = {"get": op(["machines"], "Lang"),
+                                   "put": op(["machines"], "MachineSummary")}
+        groups = {g["name"]: g for g in openapi_groups.analyze(spec(paths), small=5)["groups"]}
+        # big shares 3 schemas and items only 2, but big's are summaries many groups use.
+        self.assertEqual(len(set(groups["machines"]["schemas"]) & set(groups["big"]["schemas"])), 3)
+        self.assertEqual(groups["machines"]["merge_into"], "items")
+
     def test_x_tag_groups_win_over_tags(self):
         report = openapi_groups.analyze(dict(SHOP, **{"x-tagGroups": [
             {"name": "Catalog", "tags": ["book", "member"]}, {"name": "Lending", "tags": ["loan"]}]}))
@@ -206,6 +224,17 @@ class CheckSkillsTest(unittest.TestCase):
             self.assertEqual(items, [])
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(check_skills.main([str(Path(tmp) / "shop")]), 0)
+
+    def test_current_folder_as_domain(self):
+        import os
+        with tempfile.TemporaryDirectory() as tmp:
+            domain = self.build(tmp)
+            old = os.getcwd()
+            os.chdir(domain)
+            try:
+                self.assertEqual(self.run_check(Path("."))[1], [])
+            finally:
+                os.chdir(old)
 
     def test_name_must_equal_folder(self):
         with tempfile.TemporaryDirectory() as tmp:
