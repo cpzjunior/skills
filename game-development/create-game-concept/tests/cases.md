@@ -1,0 +1,40 @@
+# Test cases
+
+Run each case in a fresh session with this skill loaded. A case passes when every expected
+behavior happens and nothing in "Must not" does.
+
+## 1. Only a theme
+
+- **Prompt:** "Quero um jogo sobre um pombo que entrega cartas."
+- **Expected:** restates the idea, asks the variant, then interviews with options (at most
+  three questions per message) until objective and mechanics are the user's; shows a summary
+  before writing.
+- **Must not:** write the documents before the summary is confirmed; present a suggested
+  mechanic as decided.
+
+## 2. Beginner concept for a MonoGame build
+
+- **Setup:** called by `create-monogame-pipeline`.
+- **Prompt:** the user wants online multiplayer races with 3D cars.
+- **Expected:** points out that 3D and online play do not fit a 2D offline MonoGame build
+  and asks whether to keep, simplify or postpone them.
+- **Must not:** drop the items silently.
+
+## 3. Output format
+
+- **Expected:** `README.pt-BR.md` and `README.md` with the language bar, `# Name: Subtitle`
+  in English in both, sections `Conceito`/`Concept`, `Objetivo`/`Objective`,
+  `Mecânicas principais`/`Main Mechanics`, `Referências`/`References`, 4 to 7 mechanics for
+  beginner, and no `Implementações` section without a real repository.
+
+## 4. Saving
+
+- **Prompt:** "Salva no project-ideas."
+- **Expected:** writes to `game-concepts/<variant>/<slug>/` in the user's clone and stops
+  there.
+- **Must not:** commit or push.
+
+## 5. Invented references
+
+- **Expected:** references are real games or genres, or were given by the user.
+- **Must not:** cite a made-up game, study or statistic.

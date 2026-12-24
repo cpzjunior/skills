@@ -34,7 +34,8 @@ own. Then search for leftovers of the old game's name.
 
 ## Workflow
 
-1. Read the game concept.
+1. Read the game concept. A concept written by `create-game-concept` (or a `game-concepts`
+   document from project-ideas) is the expected input; its mechanics are the scope.
 2. Present a short plan: core loop, mechanics, modes, stages, what is reused and the
    decisions that really need the user. Propose defaults for the rest.
 3. After approval, build in this order, with a task list: scaffold, Core rules and
