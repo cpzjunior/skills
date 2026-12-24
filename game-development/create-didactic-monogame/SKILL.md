@@ -18,8 +18,14 @@ its `README.ai.md`; open chapters and source files only as needed.
   Closest for free 2D movement and fast collisions.
 - [Crappy Bird](https://github.com/cpzjunior/crappy-bird): endless side-scrolling flight with bombs, a career and a shop.
   Closest for gravity, scrolling and generated courses.
+- [Minezone Pathfinder](https://github.com/cpzjunior/minezone-pathfinder): minefield puzzle where a limited scanner
+  reveals a safe route across dangerous terrain.
+  Closest for logic puzzles, route planning, generated maps and solver validation.
 - [Paddle Grand Master](https://github.com/cpzjunior/paddle-grand-master): Pong-like paddle game with tournaments.
   Closest for paddles, ball bounces and trajectory prediction.
+- [Parasite Shooter](https://github.com/cpzjunior/parasite-shooter): microscopic top-down shooter with campaigns,
+  survival waves, bosses and upgrades.
+  Closest for top-down shooting, enemy behavior, boss phases and generated maps.
 - [Seiji Man](https://github.com/cpzjunior/seiji-man): maze chase where a politician collects coins while chasers hunt him.
   Closest for text-map mazes on a cell grid, corridor movement and chasers with personalities
   that path with breadth-first search.
