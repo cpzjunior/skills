@@ -51,6 +51,25 @@ def expected_sender(intent, target):
     return None
 
 
+def expected_recipient(intent, target):
+    """Who this reply goes to, as (agent, role), or None: the other side of what it answers.
+
+    A reply from the receiver of a request goes back to its requester (its `from`), a CANCEL
+    goes to the receiver (its `to`), and the ANSWER or REFUSE of an ASK goes back to the agent
+    that asked. The spec draws replies between the two sides and never to a third agent.
+    Checked only where the sender is checked, so ERROR and notes are left out.
+    """
+    if expected_sender(intent, target) is None:
+        return None
+    if intent == "CANCEL":
+        return target.get("to"), "receiver"
+    return target.get("from"), "sender"
+
+
+# Findings that do not make `flow` fail: the spec implies them but older logs may break them.
+WARNING_KINDS = ("wrong-recipient",)
+
+
 def read_log(path, decode=None):
     """Read a JSONL log into (messages, skipped).
 
@@ -98,6 +117,9 @@ def check_flow(messages):
     - repeated-id: two different messages share an id, so a reply to it is ambiguous.
     - wrong-sender: a reply comes from the wrong side of the request, such as a CANCEL from
       its receiver or an ACCEPT from its requester (checked only when both carry `from`/`to`).
+    - wrong-recipient (a warning): a reply goes to an agent other than the other side, such as
+      a DONE sent to a third agent instead of the requester (checked only when both carry
+      `from`/`to`, and not reported again for a message already reported as wrong-sender).
     - logged-twice: the same message appears twice; only the first counts.
     - unknown-reference: `re` names an id that is not in the log.
     - wrong-target: a reply that needs a request (or an ANSWER that needs an ASK) names
@@ -115,7 +137,8 @@ def check_flow(messages):
     ask_of = {}     # ASK id -> request id
 
     def report(entry, kind, text):
-        findings.append({"line": entry["line"], "id": entry["message"].get("id"), "kind": kind, "message": text})
+        findings.append({"line": entry["line"], "id": entry["message"].get("id"), "kind": kind,
+                         "level": "warning" if kind in WARNING_KINDS else "error", "message": text})
 
     def close(target_id, entry):
         state[target_id] = "closed"
@@ -150,6 +173,7 @@ def check_flow(messages):
             continue
         t_intent = target.get("intent")
         rule = expected_sender(intent, target)
+        wrong_side = False
         if rule is not None:
             allowed, role = rule
             sender = msg.get("from")
@@ -157,6 +181,14 @@ def check_flow(messages):
                 # reported once; the message still counts for the flow, so one mistake is one finding
                 report(entry, "wrong-sender", f"{intent} '{mid}' comes from '{sender}', but only the {role} "
                                               f"of {t_intent} '{ref}', '{allowed}', sends it")
+                wrong_side = True
+        rule = expected_recipient(intent, target)
+        if rule is not None and not wrong_side:
+            expected, role = rule
+            recipient = msg.get("to")
+            if expected is not None and recipient is not None and recipient != expected:
+                report(entry, "wrong-recipient", f"{intent} '{mid}' goes to '{recipient}', but it answers "
+                                                 f"{t_intent} '{ref}', whose {role} is '{expected}'")
 
         if intent == "ANSWER":
             if t_intent != "ASK":

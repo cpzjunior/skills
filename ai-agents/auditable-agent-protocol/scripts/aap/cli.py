@@ -102,11 +102,15 @@ def main(argv=None):
                                  ensure_ascii=False, indent=2))
             else:
                 for f in findings:
-                    print(f"line {f['line']} [{f['kind']}] {f['message']}")
+                    level = "warning " if f["level"] == "warning" else ""
+                    print(f"line {f['line']} {level}[{f['kind']}] {f['message']}")
                 for s in skipped:
                     print(f"line {s['line']} skipped: {s['why']}", file=sys.stderr)
-                print(f"{len(messages)} messages checked, {len(findings)} findings, {len(skipped)} lines skipped")
-            return 1 if findings else 0
+                warnings = sum(f["level"] == "warning" for f in findings)
+                note = f" ({warnings} warnings)" if warnings else ""
+                print(f"{len(messages)} messages checked, {len(findings)} findings{note}, {len(skipped)} lines skipped")
+            # warnings alone do not fail the check
+            return 1 if any(f["level"] != "warning" for f in findings) else 0
         elif args.command == "explain":
             entries = explain(args.term, d)
             if not entries:

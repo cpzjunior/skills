@@ -102,6 +102,13 @@ Every relationship names what flows and how, in the direction of the arrow. Leav
   edge, so the first row is at y=80 or lower.
 - Columns every 320 px and rows every 240 px, starting at (40, 80): a 240x120 box leaves 80
   px horizontally and 120 px vertically for labels.
+- Make every edge label fit the gap it sits in. draw.io does not wrap edge labels and
+  centres them on the middle of the route, so the label of an edge between two neighbouring
+  columns must be narrower than the 80 px gap: about 15 letters of the bold 10 px
+  description. When it is longer, break it into lines with `&lt;br&gt;` inside
+  `c4Description` (draw.io shows it as a line break in the label), or move the columns
+  apart (every 400 px leaves 160 px, about 30 letters), or route the edge through a wider
+  gap.
 - Set `pageWidth` and `pageHeight` to fit the content plus 40 px; grow the page instead of
   squeezing boxes into A4.
 - People on the top row, the system in scope in the middle, external systems on the bottom
@@ -113,6 +120,9 @@ Every relationship names what flows and how, in the direction of the arrow. Leav
 
 ## Check before delivering
 
+- Run `python scripts/drawio_check.py view.drawio` from the skill folder. Besides the checks
+  below, it warns when two edges run on top of each other (a trunk that leaves or enters the
+  same port is allowed) and when an edge label sits on a box or on another label.
 - Parse the file: `python -c "import sys,xml.dom.minidom;xml.dom.minidom.parse(sys.argv[1])" view.drawio`.
 - Every `id` is unique and every `source` and `target` points to an existing element.
 - No two boxes overlap, and no box starts above the title's bottom edge plus 40 px. Leave

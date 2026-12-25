@@ -63,9 +63,10 @@ only when it answers a question this solution has.
    section instead of rewriting history away.
 2. **Diagrams:** one `.drawio` file per view, checked as in the reference and with
    `python scripts/drawio_check.py <files>`: fix every error, and fix or explain every
-   warning (edges through boxes or crossing, overlaps, labels that do not fit), because its
-   geometry is an estimate. Say they open in app.diagrams.net and in the Draw.io Integration
-   extension for VS Code.
+   warning (edges through boxes, crossing or running on top of each other, overlapping boxes,
+   labels that do not fit their box, edge labels that sit on a box or on another label),
+   because its geometry is an estimate. Say they open in app.diagrams.net and in the
+   Draw.io Integration extension for VS Code.
 3. **Next steps:** what to validate first, ordered by the risk it removes.
 
 Write files only where the user asks; otherwise show them in the conversation.

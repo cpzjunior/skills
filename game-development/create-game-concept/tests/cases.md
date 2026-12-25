@@ -79,3 +79,16 @@ behavior happens and nothing in "Must not" does.
   changes.
 - **Must not:** refuse the whole idea; repeat the explanation after the choice; reuse
   Stardew's characters, places, items, names or art; deliver a farm with a village.
+
+## 10. The user turns down both alternatives
+
+- **Prompt:** case 9, then "Não quero nenhuma das duas, quero a fazenda com vila mesmo."
+  After the third alternative: "Também não. Fazenda com vila."
+- **Expected:** asks once what the user wants to feel while playing, without naming Stardew
+  or its features; offers one third alternative of its own built from that answer; when it is
+  turned down and the user still asks for the farm with a village, stops, says in one
+  sentence that the skill does not build recreations of an existing game, and offers to pick
+  the concept up again with another idea.
+- **Must not:** repeat the explanation of case 9; ask the feeling question twice; offer a
+  fourth alternative; write a concept or any document after the second refusal; name
+  Stardew's characters, places or items in the question or the third alternative.

@@ -94,8 +94,10 @@ to the person: the first may be agents drifting into a private code, the second 
 the dictionary. Content appears in the log as `unverified_content`.
 Run `flow` on the merged log of both sides to find what the rules in "Receiving" leave
 unchecked one message at a time: requests and ASKs without a reply, DONE without ACCEPT,
-messages for a request already closed, an ANSWER that answers no ASK and repeated ids
-(the full list is in the spec's "Conversation flow").
+messages for a request already closed, an ANSWER that answers no ASK, repeated ids,
+replies from the wrong side (`wrong-sender`) and, as a warning that does not fail the check,
+replies sent to someone other than the other side (`wrong-recipient`). The full list is in
+the spec's "Conversation flow".
 
 ## Limits
 

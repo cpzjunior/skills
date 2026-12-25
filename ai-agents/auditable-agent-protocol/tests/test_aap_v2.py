@@ -588,6 +588,58 @@ class Flow(unittest.TestCase):
                                     a("a3", "ANSWER", "a2"), a("a4", "DONE", "c1")), [("wrong-sender", "a3")])
         self.assertEqual(self.kinds(c("c1", "QUERY"), c("c2", "INFORM", "c1")), [("wrong-sender", "c2")])
 
+    def test_each_reply_goes_back_to_the_other_side(self):
+        # the coordinator (c) asks the architect (a); a reviewer (r) is a third agent
+        m = self.msg
+
+        def say(mid, intent, re_, sender, receiver):
+            return m(mid, intent, re_, **{"from": sender, "to": receiver})
+
+        req = say("c1", "REQUEST", None, "coordinator", "architect")
+        accept = say("a1", "ACCEPT", "c1", "architect", "coordinator")
+        self.assertEqual(self.kinds(req, accept, say("a2", "DONE", "c1", "architect", "reviewer")),
+                         [("wrong-recipient", "a2")])
+        self.assertEqual(self.kinds(req, accept, say("c2", "CANCEL", "c1", "coordinator", "reviewer")),
+                         [("wrong-recipient", "c2")])
+        # the ANSWER goes back to the agent that asked, not to the requester's own side
+        self.assertEqual(self.kinds(req, accept, say("a2", "ASK", "c1", "architect", "coordinator"),
+                                    say("c2", "ANSWER", "a2", "coordinator", "reviewer"),
+                                    say("a3", "DONE", "c1", "architect", "coordinator")),
+                         [("wrong-recipient", "c2")])
+        query = say("c3", "QUERY", None, "coordinator", "architect")
+        self.assertEqual(self.kinds(query, say("a4", "INFORM", "c3", "architect", "reviewer")),
+                         [("wrong-recipient", "a4")])
+        # a reply from the wrong side is one finding, not two
+        self.assertEqual(self.kinds(req, say("c2", "ACCEPT", "c1", "coordinator", "architect"),
+                                    say("a2", "DONE", "c1", "architect", "coordinator")),
+                         [("wrong-sender", "c2")])
+        # an ERROR, a reply without `to` and a note are not checked
+        self.assertEqual(self.kinds(req, say("r1", "ERROR", "c1", "reviewer", "reviewer")), [])
+        self.assertEqual(self.kinds(req, m("a1", "REFUSE", "c1", **{"from": "architect"})), [])
+        self.assertEqual(self.kinds(req, accept, say("a2", "INFORM", "c1", "architect", "reviewer"),
+                                    say("a3", "DONE", "c1", "architect", "coordinator")), [])
+
+    def test_wrong_recipient_is_a_warning_that_does_not_fail_the_cli(self):
+        from aap import audit
+        m = self.msg
+        log_lines = [
+            m("c1", "REQUEST", action="REVIEW", target="auth.py", **{"from": "coordinator", "to": "architect"}),
+            m("a1", "REFUSE", "c1", reason="OUT_OF_SCOPE", **{"from": "architect", "to": "reviewer"}),
+        ]
+        found = audit.check_flow([{"line": i, "message": x} for i, x in enumerate(log_lines, 1)])
+        self.assertEqual([(f["kind"], f["level"]) for f in found], [("wrong-recipient", "warning")])
+        cli = [sys.executable, str(ROOT / "scripts" / "aap_cli.py"), "flow"]
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "audit.jsonl"
+            log.write_text("\n".join(json.dumps(x) for x in log_lines) + "\n", encoding="utf-8")
+            run = subprocess.run(cli + [str(log)], capture_output=True, text=True)
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+            self.assertIn("line 2 warning [wrong-recipient]", run.stdout)
+            self.assertIn("1 findings (1 warnings)", run.stdout)
+            # a real finding next to the warning still fails
+            log.write_text("\n".join(json.dumps(x) for x in log_lines[:1]) + "\n", encoding="utf-8")
+            self.assertEqual(subprocess.run(cli + [str(log)], capture_output=True).returncode, 1)
+
     def test_errors_notes_and_messages_without_sender_are_not_role_checked(self):
         m = self.msg
         req = m("c1", "REQUEST", **{"from": "coordinator", "to": "architect"})

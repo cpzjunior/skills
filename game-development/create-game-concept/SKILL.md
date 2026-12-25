@@ -114,6 +114,14 @@ phase would build that copy. Then offer two alternatives of your own that keep t
 they love and change what defines X, plus "other", and go on with the one they choose.
 Do not repeat the explanation or reopen the choice afterwards.
 
+If they turn down both alternatives and still ask for X, ask once what they want to feel
+while playing, without naming X or its features, and build a third alternative of your own
+from that answer. If they turn that down too and still want X, stop: say in one sentence
+that this skill does not build recreations of an existing game, and offer to pick the
+concept up again when they have another idea, because every later phase would build the
+copy. An idea of their own that is not X, given as "other" at any point, is not a refusal:
+go on with it.
+
 ## Rules
 
 - Keep concept, objective and mechanics distinct and consistent: the concept says what the

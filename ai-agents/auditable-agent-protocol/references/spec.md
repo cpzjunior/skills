@@ -139,6 +139,8 @@ log's order, because the validator sees one message at a time. It reports:
 | `done-without-accept` | DONE or FAIL for a request that was never accepted. |
 | `after-close` | A message for a request or ASK that was already closed, or a second ACCEPT. |
 | `wrong-target` | `re` names the wrong kind of message, such as an ANSWER whose `re` is not an ASK. |
+| `wrong-sender` | A reply comes from the wrong side: an ACCEPT, REFUSE, DONE, FAIL, ASK or the INFORM of a QUERY not from the receiver of the request, a CANCEL not from the requester, the ANSWER or REFUSE of an ASK not from the agent it was sent to. Checked when both messages carry `from` and `to`; ERROR and other INFORMs are not checked. |
+| `wrong-recipient` | Warning: a reply goes to an agent other than the other side of what it answers, such as a DONE sent to a third agent. Checked like `wrong-sender` and not repeated for a reply already reported there. A log with only warnings still passes. |
 | `repeated-id` | Two different messages share an id, so a reply to it is ambiguous. |
 | `logged-twice` | The same message appears twice in the log; it counts once. |
 | `unknown-reference` | `re` names an id that is not in the log. |
