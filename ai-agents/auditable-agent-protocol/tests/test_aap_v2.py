@@ -561,6 +561,40 @@ class Flow(unittest.TestCase):
         self.assertEqual(found[0]["kind"], "unknown-reference")
         self.assertIn("only later, on line 2", found[0]["message"])
 
+    def test_each_reply_comes_from_the_right_side(self):
+        # the coordinator (c) asks, the architect (a) does the work
+        m = self.msg
+
+        def c(mid, intent, re_=None, **extra):
+            return m(mid, intent, re_, **{"from": "coordinator", "to": "architect"}, **extra)
+
+        def a(mid, intent, re_=None, **extra):
+            return m(mid, intent, re_, **{"from": "architect", "to": "coordinator"}, **extra)
+
+        self.assertEqual(self.kinds(
+            c("c1", "REQUEST"), a("a1", "ACCEPT", "c1"), a("a2", "ASK", "c1"), c("c2", "ANSWER", "a2"),
+            a("a3", "DONE", "c1"), c("c3", "QUERY"), a("a4", "INFORM", "c3"),
+            c("c4", "REQUEST"), a("a5", "ACCEPT", "c4"), c("c5", "CANCEL", "c4"),
+            c("c6", "REQUEST"), a("a6", "REFUSE", "c6"), a("a7", "ERROR", "c6"),
+        ), [("after-close", "a7")])
+        self.assertEqual(self.kinds(c("c1", "REQUEST"), a("a1", "ACCEPT", "c1"), a("a2", "CANCEL", "c1")),
+                         [("wrong-sender", "a2")])
+        self.assertEqual(self.kinds(c("c1", "REQUEST"), c("c2", "ACCEPT", "c1"), c("c3", "DONE", "c1")),
+                         [("wrong-sender", "c2"), ("wrong-sender", "c3")])
+        # the requester asks: one finding; the ANSWER then comes from the agent the ASK went to
+        self.assertEqual(self.kinds(c("c1", "REQUEST"), a("a1", "ACCEPT", "c1"), c("c2", "ASK", "c1"),
+                                    a("a2", "ANSWER", "c2"), a("a3", "DONE", "c1")), [("wrong-sender", "c2")])
+        self.assertEqual(self.kinds(c("c1", "REQUEST"), a("a1", "ACCEPT", "c1"), a("a2", "ASK", "c1"),
+                                    a("a3", "ANSWER", "a2"), a("a4", "DONE", "c1")), [("wrong-sender", "a3")])
+        self.assertEqual(self.kinds(c("c1", "QUERY"), c("c2", "INFORM", "c1")), [("wrong-sender", "c2")])
+
+    def test_errors_notes_and_messages_without_sender_are_not_role_checked(self):
+        m = self.msg
+        req = m("c1", "REQUEST", **{"from": "coordinator", "to": "architect"})
+        # an ERROR may come from either side, and a reply without `from` cannot be checked
+        self.assertEqual(self.kinds(req, m("c2", "ERROR", "c1", **{"from": "coordinator"})), [])
+        self.assertEqual(self.kinds(req, m("a1", "REFUSE", "c1")), [])
+
     def test_inform_for_a_closed_ask_or_request(self):
         m = self.msg
         ask = (m("c1", "REQUEST"), m("a1", "ACCEPT", "c1"), m("a2", "ASK", "c1"), m("c2", "REFUSE", "a2"))

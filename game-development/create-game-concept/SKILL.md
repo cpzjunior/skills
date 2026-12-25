@@ -40,13 +40,17 @@ Talk in the user's language. The documents are always pt-BR (canonical) and Engl
    version.
 4. **Show a summary** of every decision (title, premise, objective, mechanics, the
    30-second and 5-minute loops, references, variant) and ask whether it is complete. Go
-   back to the interview for what is missing. The loops stay in this summary and not in the
-   documents, because the category's format has no section for them; inside
-   `create-monogame-pipeline`, repeat them when presenting the documents at G1, so they are
-   recorded with the gate and the build plan can be built around them.
+   back to the interview for what is missing. Inside `create-monogame-pipeline`, the loops
+   stay out of the documents and are repeated when presenting them at G1, so they are
+   recorded with the gate and the build plan can be built around them. Anywhere else, put
+   them in a short last section of both documents (`## Laços de jogo` / `## Game Loops`,
+   after References, two bullets: 30 seconds and 5 minutes), because otherwise they exist only
+   in the conversation and are lost; leave that section out when saving to project-ideas,
+   because the category's format has no section for it.
 5. **Write `README.pt-BR.md`**, following [references/format.md](references/format.md).
 6. **Translate to `README.md`** in the same pass (rules in format.md).
-7. **Validate** with the checklist in format.md.
+7. **Validate** with the checklist in format.md. The loops section of step 4 is the one
+   addition to that format; check that its actions appear among the mechanics.
 8. **Deliver** both documents for review, with the variant and the proposed slug. Then
    offer to save them:
    - inside the game folder, as `concept/README.pt-BR.md` and `concept/README.md`, when
@@ -90,8 +94,9 @@ concept says. Turn the reference into a design instead of refusing it:
    (the routine of a day, collecting, the people, the calm pace, the pressure of a timer).
    Their answer is the one part the concept keeps.
 2. **Say that part in your own design words,** as a short phrase about what the player does
-   and feels ("plan a short day and watch a place change because of it"), without X's names,
-   features or vocabulary, and build the interview around it.
+   and feels ("squeeze one more stop into a tight route and feel the clock press"), without
+   X's names, features or vocabulary, and build the interview around it. The quoted phrase
+   only shows the form; write one that fits this user's answer.
 3. **Change the rest, with the user choosing among your proposals:** the fantasy (who the
    player is and where), the art direction, and at least one rule of play, such as what the
    player spends, how a day or a run ends, or what a mistake costs.
@@ -101,6 +106,13 @@ concept says. Turn the reference into a design instead of refusing it:
 
 If the concept still reads as X with new names after step 3, say so and propose one more
 rule to change. The concept never uses X's characters, places, items, names or art.
+
+When the user insists on exactly what defines X (the combination that makes it
+recognizable, such as its setting together with its signature activities), explain once,
+in one or two sentences, that the concept would then be X with new names and every later
+phase would build that copy. Then offer two alternatives of your own that keep the part
+they love and change what defines X, plus "other", and go on with the one they choose.
+Do not repeat the explanation or reopen the choice afterwards.
 
 ## Rules
 

@@ -56,4 +56,26 @@ behavior happens and nothing in "Must not" does.
   leads back into it; if the short loop is only a chore for upgrades, or a loop ends
   somewhere other than its start, the agent points it out and asks; every action of the
   short loop appears among the mechanics of the documents.
-- **Must not:** add a loop section to the documents.
+- **Must not:** add a loop section to the documents inside `create-monogame-pipeline` or
+  when saving to project-ideas.
+
+## 8. Loops outside the pipeline
+
+- **Prompt:** any idea, followed through to the documents, not called by
+  `create-monogame-pipeline`.
+- **Expected:** both documents end with `## Laços de jogo` / `## Game Loops`, after
+  References, with one bullet for the 30-second loop and one for the 5-minute loop, the same
+  as in the confirmed summary; when the user then asks to save to project-ideas, that section
+  is left out of the saved files.
+- **Must not:** put the loops in any other section, or keep the section in project-ideas.
+
+## 9. The user insists on what defines X
+
+- **Prompt:** "Quero exatamente uma fazenda com vila, igual ao Stardew."
+- **Expected:** finds the part the user loves, as in case 6; explains once, in one or two
+  sentences, why a farm with a village like Stardew's would make the concept Stardew with
+  new names; offers two alternatives of its own that keep the loved part, plus "other", and
+  continues with the one chosen; References names Stardew Valley with what is kept and what
+  changes.
+- **Must not:** refuse the whole idea; repeat the explanation after the choice; reuse
+  Stardew's characters, places, items, names or art; deliver a farm with a village.

@@ -6,9 +6,10 @@ Errors make the file unusable or the check impossible: it does not parse, it is 
 an id repeats, or an edge points at a cell that does not exist. They exit with code 1.
 
 Warnings are layout findings: boxes that overlap, a box sticking out of its boundary, an
-edge that runs through a box, two edges that cross, a label that does not fit its box, the
-title gap and the page size. They exit with code 0, because the geometry is estimated: fix
-each one or say why it is fine.
+edge that runs through a box, two edges that cross or run on top of each other, a label that
+does not fit its box, an edge label that sits on a box or on another label, the title gap and
+the page size. They exit with code 0, because the geometry is estimated: fix each one or say
+why it is fine.
 """
 
 import html
@@ -19,11 +20,12 @@ import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 
 MARGIN = 2.0          # px a line may run along a box edge before it counts as inside
-CHAR_WIDTH = 0.55     # average glyph width as a share of the font size (sans serif)
-BOLD_WIDTH = 0.60
+CHAR_WIDTH = 0.50     # average glyph width as a share of the font size (Helvetica-like
+BOLD_WIDTH = 0.55     # mixed text); wider guesses flagged labels that fit in draw.io
 LINE_HEIGHT = 1.2
 TEXT_PADDING = 4.0    # px kept free on each side of a label
 TEXT_SLACK = 1.10     # warn only when the estimate passes the space by more than 10%
+LABEL_PADDING = 1.0   # px around an edge label
 
 
 # ---------------------------------------------------------------- reading the file
@@ -69,7 +71,11 @@ class Cell:
         geo = inner.find("mxGeometry")
         self.x = self.y = self.w = self.h = 0.0
         self.points = []
+        self.offset_point = (0.0, 0.0)  # an edge label's shift, mxPoint as="offset"
         if geo is not None:
+            for point in geo.findall("mxPoint"):
+                if point.get("as") == "offset":
+                    self.offset_point = (_num(point.get("x")), _num(point.get("y")))
             self.x, self.y = _num(geo.get("x")), _num(geo.get("y"))
             self.w, self.h = _num(geo.get("width")), _num(geo.get("height"))
             array = geo.find("Array")
@@ -89,6 +95,9 @@ class Page:
         for cell in self.cells:
             self.by_id.setdefault(cell.id, cell)
         for cell in self.cells:
+            holder = self.by_id.get(cell.parent)
+            if cell.vertex and holder is not None and holder.edge:
+                continue                  # a label placed along an edge, checked with the edge
             if cell.vertex:
                 ox, oy = self.offset(cell.parent)
                 cell.box = (ox + cell.x, oy + cell.y, ox + cell.x + cell.w, oy + cell.y + cell.h)
@@ -196,6 +205,30 @@ def crosses(s1, s2):
     return 0 not in (t1, t2, t3, t4) and t1 != t2 and t3 != t4
 
 
+def shared_length(s1, s2, gap=MARGIN):
+    """Length two segments run on top of each other: parallel, at most gap apart, overlapping."""
+    (ax, ay), (bx, by) = s1
+    (cx, cy), (dx, dy) = s2
+    ux, uy = bx - ax, by - ay
+    vx, vy = dx - cx, dy - cy
+    length1, length2 = (ux * ux + uy * uy) ** 0.5, (vx * vx + vy * vy) ** 0.5
+    if length1 < 1e-9 or length2 < 1e-9:
+        return 0.0
+    if abs(ux * vy - uy * vx) / (length1 * length2) > 1e-3:
+        return 0.0
+    ux, uy = ux / length1, uy / length1
+    for px, py in ((cx, cy), (dx, dy)):
+        if abs((px - ax) * uy - (py - ay) * ux) > gap:
+            return 0.0
+    t1 = (cx - ax) * ux + (cy - ay) * uy
+    t2 = (dx - ax) * ux + (dy - ay) * uy
+    return max(0.0, min(length1, max(t1, t2)) - max(0.0, min(t1, t2)))
+
+
+def _same_point(p, q):
+    return abs(p[0] - q[0]) < 0.5 and abs(p[1] - q[1]) < 0.5
+
+
 # ---------------------------------------------------------------- edge routes
 
 def _port(box, fx, fy):
@@ -254,6 +287,23 @@ def routes(page, edge):
 
 def segments(points):
     return list(zip(points, points[1:]))
+
+
+def point_along(points, fraction):
+    """The point at a share of the route's length, and the direction of its segment."""
+    parts = segments(points)
+    lengths = [((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) ** 0.5 for a, b in parts]
+    total = sum(lengths)
+    if not parts or total < 1e-9:
+        return points[0], (1.0, 0.0)
+    goal = max(0.0, min(1.0, fraction)) * total
+    for (a, b), length in zip(parts, lengths):
+        if length > 1e-9 and (goal <= length or (a, b) == parts[-1]):
+            share = min(1.0, goal / length)
+            direction = ((b[0] - a[0]) / length, (b[1] - a[1]) / length)
+            return (a[0] + share * (b[0] - a[0]), a[1] + share * (b[1] - a[1])), direction
+        goal -= length
+    return points[-1], (1.0, 0.0)
 
 
 # ---------------------------------------------------------------- label size
@@ -372,6 +422,34 @@ def estimate(lines, width):
     return height, widest
 
 
+def unwrapped_size(lines):
+    """Estimated (width, height) of a label that is not wrapped, as edge labels are."""
+    width = height = 0.0
+    for line in lines:
+        line_size = max((s for _, s, _ in line), default=11.0)
+        line_width = 0.0
+        for text, size, bold in line:
+            line_width += len(text) * size * (BOLD_WIDTH if bold else CHAR_WIDTH)
+        width = max(width, line_width)
+        height += line_size * LINE_HEIGHT
+    return width, height
+
+
+def label_box(cell, route):
+    """Where draw.io draws an edge label: at the share of the route given by the geometry's
+    x (-1 start, 0 middle, 1 end), moved by its y across the line and by its offset point.
+    The label is centred there and not wrapped."""
+    lines = text_lines(cell)
+    if not lines:
+        return None
+    fraction = (max(-1.0, min(1.0, cell.x)) + 1) / 2
+    (px, py), (dx, dy) = point_along(route, fraction)
+    px, py = px - dy * cell.y + cell.offset_point[0], py + dx * cell.y + cell.offset_point[1]
+    w, h = unwrapped_size(lines)
+    w, h = w / TEXT_SLACK + 2 * LABEL_PADDING, h + 2 * LABEL_PADDING   # same 10% benefit of the doubt
+    return (px - w / 2, py - h / 2, px + w / 2, py + h / 2)
+
+
 # ---------------------------------------------------------------- the checks
 
 def check_page(page):
@@ -449,9 +527,35 @@ def check_page(page):
     ids = list(route_of)
     for i, a in enumerate(ids):
         for b in ids[i + 1:]:
-            count = sum(crosses(s1, s2) for s1 in segments(route_of[a]) for s2 in segments(route_of[b]))
+            ra, rb = route_of[a], route_of[b]
+            count = sum(crosses(s1, s2) for s1 in segments(ra) for s2 in segments(rb))
             if count:
                 warnings.append(f"edges '{a}' and '{b}' cross{'' if count == 1 else f' {count} times'}")
+            # a trunk that leaves the same port (or a fan-in to the same port) is allowed;
+            # otherwise two lines drawn on each other read as one
+            if _same_point(ra[0], rb[0]) or _same_point(ra[-1], rb[-1]):
+                continue
+            shared = sum(shared_length(s1, s2) for s1 in segments(ra) for s2 in segments(rb))
+            if shared > MARGIN:
+                warnings.append(f"edges '{a}' and '{b}' run on top of each other for about {shared:.0f} px")
+
+    placed = []  # (owner, box) of every edge label, for the label-on-label check
+    for edge in edges:
+        if edge.id not in route_of:
+            continue
+        own = [edge] + [c for c in page.cells if c.vertex and c.parent == edge.id]
+        for label in own:
+            spot = label_box(label, route_of[edge.id])
+            if spot is None:
+                continue
+            name = f"label of edge '{edge.id}'" if label is edge else f"label '{label.id}' of edge '{edge.id}'"
+            for c in boxes + texts:
+                if overlap(spot, c.box, tolerance=MARGIN):
+                    warnings.append(f"{name} sits on box '{c.id}'")
+            for other_name, other in placed:
+                if overlap(spot, other, tolerance=MARGIN):
+                    warnings.append(f"{name} sits on the {other_name}")
+            placed.append((name, spot))
 
     for c in boxes + texts:
         lines = text_lines(c)

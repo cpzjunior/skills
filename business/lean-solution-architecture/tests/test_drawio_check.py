@@ -99,6 +99,63 @@ class DrawioCheckTest(unittest.TestCase):
                  edge("e1", "a", "b"), edge("e2", "a", "c", points=[(400, 140), (400, 460)]))
         result = self.run_check(page(*cells))
         self.assertNoWarning(result, "cross")
+        # the shared stretch from a's port is a trunk, not two lines drawn on each other
+        self.assertNoWarning(result, "on top of each other")
+
+    # four corners: a top left, b top right, c bottom left, d bottom right
+    CORNERS = (box("a", 40, 80), box("b", 680, 80), box("c", 40, 400), box("d", 680, 400))
+
+    def test_edges_running_on_top_of_each_other(self):
+        # a -> d and c -> b both use the vertical at x=440 between y=140 and y=460
+        cells = self.CORNERS + (edge("e1", "a", "d", points=[(440, 140), (440, 460)]),
+                                edge("e2", "c", "b", points=[(440, 460), (440, 140)]))
+        self.assertWarns(self.run_check(page(*cells)), "edges 'e1' and 'e2' run on top of each other for about 320 px")
+
+    def test_two_edges_in_opposite_directions_on_one_line(self):
+        cells = (box("a", 40, 80), box("b", 680, 80),
+                 edge("e1", "a", "b"), edge("e2", "b", "a", ports=(0, 0.5, 1, 0.5)))
+        self.assertWarns(self.run_check(page(*cells)), "edges 'e1' and 'e2' run on top of each other")
+
+    def test_parallel_edges_apart_are_fine(self):
+        cells = (box("a", 40, 80), box("b", 680, 80),
+                 edge("e1", "a", "b", ports=(1, 0.25, 0, 0.25)), edge("e2", "b", "a", ports=(0, 0.75, 1, 0.75)))
+        self.assertEqual(self.run_check(page(*cells))["warnings"], [])
+
+    # edge labels: one line, not wrapped, centred on the middle of the route
+
+    def labelled(self, cid, src, tgt, text, ports=(1, 0.5, 0, 0.5), children=""):
+        port = "exitX={};exitY={};entryX={};entryY={};".format(*ports)
+        return (f'<mxCell id="{cid}" value="{text}" style="{EDGE}fontSize=10;{port}" edge="1" parent="1" '
+                f'source="{src}" target="{tgt}"><mxGeometry relative="1" as="geometry"/></mxCell>{children}')
+
+    def test_edge_label_wider_than_the_gap_sits_on_the_boxes(self):
+        # 80 px between a and b; the label needs well over 100 px
+        result = self.run_check(page(*self.ROW, self.labelled("e1", "a", "b", "Sends the orders every night to")))
+        self.assertWarns(result, "label of edge 'e1' sits on box 'a'")
+        self.assertWarns(result, "label of edge 'e1' sits on box 'b'")
+
+    def test_short_edge_label_fits_the_gap(self):
+        result = self.run_check(page(*self.ROW, self.labelled("e1", "a", "b", "Reads")))
+        self.assertEqual(result["warnings"], [])
+
+    def test_edge_labels_on_each_other(self):
+        # two vertical edges 120 px apart, each with a long label at the same height
+        cells = (box("a", 40, 80), box("c", 40, 400),
+                 self.labelled("e1", "a", "c", "Subscribes and picks topics using", ports=(0.25, 1, 0.25, 0)),
+                 self.labelled("e2", "c", "a", "Delivers the weekly editions to", ports=(0.75, 0, 0.75, 1)))
+        result = self.run_check(page(*cells))
+        self.assertWarns(result, "label of edge 'e2' sits on the label of edge 'e1'")
+        self.assertNoWarning(result, "sits on box")
+
+    def test_label_cell_of_an_edge_follows_its_offset(self):
+        def child(offset_y):
+            return (f'<mxCell id="lbl" value="Sends the orders every night to" style="edgeLabel;html=1;fontSize=10;" '
+                    f'vertex="1" connectable="0" parent="e1"><mxGeometry x="0" y="0" relative="1" as="geometry">'
+                    f'<mxPoint x="0" y="{offset_y}" as="offset"/></mxGeometry></mxCell>')
+        on_row = self.run_check(page(*self.ROW, self.labelled("e1", "a", "b", "", children=child(0))))
+        self.assertWarns(on_row, "label 'lbl' of edge 'e1' sits on box 'a'")
+        below = self.run_check(page(*self.ROW, self.labelled("e1", "a", "b", "", children=child(100))))
+        self.assertEqual(below["warnings"], [])  # and no title or overlap finding for the label cell
 
     def test_overlapping_boxes(self):
         result = self.run_check(page(box("a", 40, 80), box("b", 200, 120)))
@@ -124,6 +181,28 @@ class DrawioCheckTest(unittest.TestCase):
                  f'<mxGeometry x="40" y="80" width="240" height="120" as="geometry"/></mxCell></object>',)
         result = self.run_check(page(*cells))
         self.assertWarns(result, "label of 'w' needs about")
+
+    # the worker box of a real container view: draw.io fits it exactly, so it must not warn
+    WORKER = ('<object placeholders="1" c4Name="Pipeline worker" c4Type="Container" '
+              'c4Technology="scheduled job; language of the volunteer\'s choice" '
+              'c4Description="{description}" '
+              'label="&lt;font style=&quot;font-size: 16px&quot;&gt;&lt;b&gt;%c4Name%&lt;/b&gt;&lt;/font&gt;'
+              '&lt;div&gt;[%c4Type%: %c4Technology%]&lt;/div&gt;&lt;br&gt;&lt;div&gt;&lt;font style=&quot;'
+              'font-size: 11px&quot;&gt;%c4Description%&lt;/font&gt;&lt;/div&gt;" id="worker">'
+              '<mxCell style="' + BOX + '" vertex="1" parent="1">'
+              '<mxGeometry x="40" y="80" width="240" height="120" as="geometry"/></mxCell></object>')
+    WORKER_TEXT = ("Scheduled jobs: collect, detect changes, select by published criteria, summarise each "
+                   "selected event once, draft topic editions, check source health.")
+
+    def test_label_that_fits_exactly_does_not_warn(self):
+        result = self.run_check(page(self.WORKER.format(description=self.WORKER_TEXT)))
+        self.assertNoWarning(result, "label of 'worker'")
+
+    def test_label_a_little_too_long_still_warns(self):
+        # two more lines of description, about 20% over the box
+        longer = self.WORKER_TEXT + " Keeps a log of every run and retries failed sources the next night."
+        result = self.run_check(page(self.WORKER.format(description=longer)))
+        self.assertWarns(result, "label of 'worker' needs about")
 
     def test_short_label_fits(self):
         result = self.run_check(page(box("a", 40, 80, label="Web app")))

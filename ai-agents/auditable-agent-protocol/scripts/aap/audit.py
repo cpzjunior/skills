@@ -31,6 +31,26 @@ REQUEST_INTENTS = ("REQUEST", "QUERY")
 REPLY_TO_REQUEST = ("ACCEPT", "REFUSE", "DONE", "FAIL", "CANCEL")
 
 
+def expected_sender(intent, target):
+    """Who may send this reply, by the flow in references/spec.md, as (agent, role), or None.
+
+    The receiver of a request (its `to`) accepts, refuses, finishes, fails, informs and asks;
+    the requester (its `from`) cancels; an ASK is answered or refused by the agent it was sent
+    to, the requester. An ERROR may come from anyone, and an INFORM that answers no QUERY is a
+    note, so neither is checked.
+    """
+    t_intent = target.get("intent")
+    if t_intent in REQUEST_INTENTS:
+        if intent == "CANCEL":
+            return target.get("from"), "requester"
+        if intent in ("ACCEPT", "REFUSE", "DONE", "FAIL") or (intent == "INFORM" and t_intent == "QUERY") \
+                or (intent == "ASK" and t_intent == "REQUEST"):
+            return target.get("to"), "receiver"
+    if t_intent == "ASK" and intent in ("ANSWER", "REFUSE"):
+        return target.get("to"), "receiver"
+    return None
+
+
 def read_log(path, decode=None):
     """Read a JSONL log into (messages, skipped).
 
@@ -76,6 +96,8 @@ def check_flow(messages):
     each {"line", "id", "kind", "message"}. The kinds:
 
     - repeated-id: two different messages share an id, so a reply to it is ambiguous.
+    - wrong-sender: a reply comes from the wrong side of the request, such as a CANCEL from
+      its receiver or an ACCEPT from its requester (checked only when both carry `from`/`to`).
     - logged-twice: the same message appears twice; only the first counts.
     - unknown-reference: `re` names an id that is not in the log.
     - wrong-target: a reply that needs a request (or an ANSWER that needs an ASK) names
@@ -127,6 +149,14 @@ def check_flow(messages):
                 report(entry, "unknown-reference", f"{intent} '{mid}' answers '{ref}', which is not in the log")
             continue
         t_intent = target.get("intent")
+        rule = expected_sender(intent, target)
+        if rule is not None:
+            allowed, role = rule
+            sender = msg.get("from")
+            if allowed is not None and sender is not None and sender != allowed:
+                # reported once; the message still counts for the flow, so one mistake is one finding
+                report(entry, "wrong-sender", f"{intent} '{mid}' comes from '{sender}', but only the {role} "
+                                              f"of {t_intent} '{ref}', '{allowed}', sends it")
 
         if intent == "ANSWER":
             if t_intent != "ASK":
