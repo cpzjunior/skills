@@ -61,8 +61,11 @@ only when it answers a question this solution has.
    the views with one paragraph each, decisions table with links to the ADR files, risks
    with fitness functions, open questions. On a revision, add a short "What changed and why"
    section instead of rewriting history away.
-2. **Diagrams:** one `.drawio` file per view, checked as in the reference. Say they open in
-   app.diagrams.net and in the Draw.io Integration extension for VS Code.
+2. **Diagrams:** one `.drawio` file per view, checked as in the reference and with
+   `python scripts/drawio_check.py <files>`: fix every error, and fix or explain every
+   warning (edges through boxes or crossing, overlaps, labels that do not fit), because its
+   geometry is an estimate. Say they open in app.diagrams.net and in the Draw.io Integration
+   extension for VS Code.
 3. **Next steps:** what to validate first, ordered by the risk it removes.
 
 Write files only where the user asks; otherwise show them in the conversation.
@@ -84,3 +87,9 @@ Write files only where the user asks; otherwise show them in the conversation.
 At the end of a task, propose new entries for a `Lessons learned` section: problems that cost
 a fix and could happen again, one line each with the reason. Skip what the skill already
 says. Add them to this file only after the user approves.
+
+When a problem comes back after a lesson already covers it, propose a check in a script or a
+test instead of rewording the lesson, because a second miss shows the text is not enough; say
+so when no check can catch it. For each approved lesson, check whether it also applies to the
+other skills of this domain (the table in `../SKILL.md`) and propose it there too, or say in
+one line why it does not.

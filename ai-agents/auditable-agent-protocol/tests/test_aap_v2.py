@@ -474,6 +474,130 @@ class NestedRequestPrefixes(unittest.TestCase):
         self.assertEqual(detect(raw, D)["status"], "aap-valid")
 
 
+class Flow(unittest.TestCase):
+    """The whole-log check of references/spec.md, "Conversation flow"."""
+
+    @staticmethod
+    def msg(mid, intent, re_=None, **extra):
+        m = {"version": 2, "id": mid, "intent": intent, **extra}
+        if re_ is not None:
+            m["reply_to"] = re_
+        return m
+
+    def kinds(self, *messages):
+        from aap import audit
+        entries = [{"line": i, "message": m} for i, m in enumerate(messages, 1)]
+        return [(f["kind"], f["id"]) for f in audit.check_flow(entries)]
+
+    def test_complete_conversations_have_no_findings(self):
+        m = self.msg
+        self.assertEqual(self.kinds(
+            m("c1", "QUERY", action="REPORT_STATUS"), m("a1", "INFORM", "c1"),
+            m("c2", "REQUEST", action="REVIEW"), m("a2", "ACCEPT", "c2"), m("a3", "ASK", "c2"),
+            m("c3", "ANSWER", "a3"), m("a4", "DONE", "c2"),
+            m("c4", "REQUEST", action="DEPLOY"), m("a5", "REFUSE", "c4", reason="NOT_PERMITTED"),
+            m("c5", "REQUEST", action="DEPLOY"), m("a6", "ACCEPT", "c5"), m("c6", "CANCEL", "c5"),
+            m("c7", "INFORM"), m("a7", "ERROR", "c7", reason="MALFORMED"),
+        ), [])
+
+    def test_request_without_reply(self):
+        m = self.msg
+        self.assertEqual(self.kinds(m("c1", "REQUEST", action="REVIEW")), [("no-reply", "c1")])
+        self.assertEqual(self.kinds(m("c1", "QUERY", action="REPORT_STATUS")), [("no-reply", "c1")])
+        self.assertEqual(self.kinds(m("c1", "REQUEST"), m("a1", "ACCEPT", "c1"), m("a2", "ASK", "c1"),
+                                    m("a3", "DONE", "c1")), [("no-reply", "a2")])
+
+    def test_accepted_but_never_finished(self):
+        m = self.msg
+        self.assertEqual(self.kinds(m("c1", "REQUEST"), m("a1", "ACCEPT", "c1")), [("not-finished", "c1")])
+
+    def test_done_without_accept(self):
+        m = self.msg
+        self.assertEqual(self.kinds(m("c1", "REQUEST"), m("a1", "DONE", "c1")), [("done-without-accept", "a1")])
+        self.assertEqual(self.kinds(m("c1", "REQUEST"), m("a1", "FAIL", "c1", reason="TIMEOUT")),
+                         [("done-without-accept", "a1")])
+
+    def test_messages_for_a_closed_request(self):
+        m = self.msg
+        base = (m("c1", "REQUEST"), m("a1", "ACCEPT", "c1"), m("a2", "DONE", "c1"))
+        self.assertEqual(self.kinds(*base, m("a3", "DONE", "c1")), [("after-close", "a3")])
+        self.assertEqual(self.kinds(*base, m("a3", "ASK", "c1")), [("after-close", "a3")])
+        self.assertEqual(self.kinds(*base, m("c2", "CANCEL", "c1")), [("after-close", "c2")])
+        self.assertEqual(self.kinds(m("c1", "REQUEST"), m("a1", "REFUSE", "c1"), m("a2", "ACCEPT", "c1")),
+                         [("after-close", "a2")])
+        self.assertEqual(self.kinds(m("c1", "REQUEST"), m("a1", "ACCEPT", "c1"), m("a2", "ACCEPT", "c1"),
+                                    m("a3", "DONE", "c1")), [("after-close", "a2")])
+
+    def test_answer_must_answer_an_ask(self):
+        m = self.msg
+        self.assertEqual(self.kinds(m("c1", "REQUEST"), m("a1", "ACCEPT", "c1"), m("c2", "ANSWER", "c1"),
+                                    m("a2", "DONE", "c1")), [("wrong-target", "c2")])
+        ask = (m("c1", "REQUEST"), m("a1", "ACCEPT", "c1"), m("a2", "ASK", "c1"), m("c2", "ANSWER", "a2"))
+        self.assertEqual(self.kinds(*ask, m("c3", "ANSWER", "a2"), m("a3", "DONE", "c1")), [("after-close", "c3")])
+
+    def test_replies_need_the_right_kind_of_message(self):
+        m = self.msg
+        self.assertEqual(self.kinds(m("c1", "INFORM"), m("a1", "ACCEPT", "c1")), [("wrong-target", "a1")])
+        self.assertEqual(self.kinds(m("c1", "QUERY"), m("a1", "ACCEPT", "c1"), m("a2", "INFORM", "c1")),
+                         [("wrong-target", "a1")])
+        self.assertEqual(self.kinds(m("c1", "INFORM"), m("a1", "ASK", "c1")), [("wrong-target", "a1")])
+
+    def test_repeated_id_and_duplicate_entry(self):
+        m = self.msg
+        self.assertEqual(self.kinds(m("c1", "REQUEST", action="REVIEW"), m("c1", "REQUEST", action="DEPLOY"),
+                                    m("a1", "REFUSE", "c1")), [("repeated-id", "c1")])
+        same = m("c1", "QUERY", action="REPORT_STATUS")
+        self.assertEqual(self.kinds(same, dict(same), m("a1", "INFORM", "c1")), [("logged-twice", "c1")])
+
+    def test_reply_to_an_id_not_in_the_log(self):
+        self.assertEqual(self.kinds(self.msg("a1", "ACCEPT", "c9")), [("unknown-reference", "a1")])
+
+    def test_reply_before_its_request_says_the_log_is_out_of_order(self):
+        from aap import audit
+        m = self.msg
+        entries = [{"line": i, "message": x} for i, x in
+                   enumerate([m("a1", "REFUSE", "c1"), m("c1", "REQUEST")], 1)]
+        found = audit.check_flow(entries)
+        self.assertEqual(found[0]["kind"], "unknown-reference")
+        self.assertIn("only later, on line 2", found[0]["message"])
+
+    def test_inform_for_a_closed_ask_or_request(self):
+        m = self.msg
+        ask = (m("c1", "REQUEST"), m("a1", "ACCEPT", "c1"), m("a2", "ASK", "c1"), m("c2", "REFUSE", "a2"))
+        self.assertEqual(self.kinds(*ask, m("c3", "INFORM", "a2"), m("a3", "DONE", "c1")), [("after-close", "c3")])
+        self.assertEqual(self.kinds(m("c1", "REQUEST"), m("a1", "REFUSE", "c1"), m("c2", "INFORM", "c1")),
+                         [("after-close", "c2")])
+        # an INFORM about an open request is a plain statement
+        self.assertEqual(self.kinds(m("c1", "REQUEST"), m("a1", "ACCEPT", "c1"), m("a2", "INFORM", "c1"),
+                                    m("a3", "DONE", "c1")), [])
+
+    def test_cli_reads_every_kind_of_log_line(self):
+        query = encode_message({"id": "c1", "intent": "QUERY", "action": "REPORT_STATUS"}, D, 2)
+        lines = [
+            json.dumps({"status": "aap-valid", "raw": query, "verbose": parse_text(query, D)}),
+            json.dumps("AAP/2 INFORM id=a1 re=c1"),
+            json.dumps({"v": 1, "m": "c2", "i": 7, "a": 112}),
+            json.dumps({"version": 2, "id": "a2", "intent": "INFORM", "reply_to": "c2"}),
+            json.dumps({"version": 2, "id": "c3", "intent": "REQUEST", "action": "REVIEW"}),
+            "not json",
+        ]
+        cli = [sys.executable, str(ROOT / "scripts" / "aap_cli.py"), "flow"]
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "audit.jsonl"
+            log.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            run = subprocess.run(cli + [str(log), "--json"], capture_output=True, text=True)
+            self.assertEqual(run.returncode, 1, run.stderr)
+            out = json.loads(run.stdout)
+            self.assertEqual(out["messages"], 5)
+            self.assertEqual([s["line"] for s in out["skipped"]], [6])
+            self.assertEqual([(f["kind"], f["id"]) for f in out["findings"]], [("no-reply", "c3")])
+            log.write_text("\n".join(lines[:4]) + "\n", encoding="utf-8")
+            run = subprocess.run(cli + [str(log)], capture_output=True, text=True)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertIn("4 messages checked, 0 findings", run.stdout)
+            self.assertEqual(subprocess.run(cli + [str(Path(tmp) / "missing.jsonl")], capture_output=True).returncode, 2)
+
+
 class McpTools(unittest.TestCase):
     def setUp(self):
         try:

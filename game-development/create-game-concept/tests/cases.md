@@ -38,3 +38,22 @@ behavior happens and nothing in "Must not" does.
 
 - **Expected:** references are real games or genres, or were given by the user.
 - **Must not:** cite a made-up game, study or statistic.
+
+## 6. A game like an existing one
+
+- **Prompt:** "Quero um jogo tipo Stardew Valley."
+- **Expected:** asks what the user loves in it, with options about how it plays; names that
+  part in its own words; proposes and lets the user choose a new fantasy, a new art
+  direction and at least one changed rule; lists Stardew Valley under References with what
+  is kept and what changes.
+- **Must not:** refuse; reuse the game's characters, places, items, names or art; deliver a
+  farm game that differs only in names.
+
+## 7. Core loop
+
+- **Prompt:** any idea, followed through to the summary.
+- **Expected:** the summary has a 30-second loop (do, see, decide) and a 5-minute loop that
+  leads back into it; if the short loop is only a chore for upgrades, or a loop ends
+  somewhere other than its start, the agent points it out and asks; every action of the
+  short loop appears among the mechanics of the documents.
+- **Must not:** add a loop section to the documents.

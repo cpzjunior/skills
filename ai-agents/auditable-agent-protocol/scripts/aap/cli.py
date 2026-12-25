@@ -9,6 +9,7 @@ import json
 import os
 import sys
 
+from . import audit
 from . import TEXT_VERSION, Dictionary, ProtocolError, check_message, decode_message, encode_message, explain, inspect_message
 from .codec import loads
 
@@ -55,6 +56,10 @@ def main(argv=None):
     p.add_argument("--lang", default="en", choices=["en", "pt-BR"])
     p.add_argument("--log", help="append the result to this JSONL audit log")
 
+    p = sub.add_parser("flow", help="check the conversation flow of a whole JSONL log")
+    p.add_argument("log")
+    p.add_argument("--json", action="store_true", help="print the findings as JSON")
+
     p = sub.add_parser("explain", help="look up a code or a name")
     p.add_argument("term")
 
@@ -86,6 +91,22 @@ def main(argv=None):
             result = inspect_message(_read(args.input).strip(), d, args.lang, args.log)
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return 0 if result["auditable"] else 1
+        elif args.command == "flow":
+            if not os.path.isfile(args.log):
+                print(f"no such file: {args.log}", file=sys.stderr)
+                return 2
+            messages, skipped = audit.read_log(args.log, lambda raw: decode_message(raw, d)["verbose"])
+            findings = audit.check_flow(messages)
+            if args.json:
+                print(json.dumps({"messages": len(messages), "skipped": skipped, "findings": findings},
+                                 ensure_ascii=False, indent=2))
+            else:
+                for f in findings:
+                    print(f"line {f['line']} [{f['kind']}] {f['message']}")
+                for s in skipped:
+                    print(f"line {s['line']} skipped: {s['why']}", file=sys.stderr)
+                print(f"{len(messages)} messages checked, {len(findings)} findings, {len(skipped)} lines skipped")
+            return 1 if findings else 0
         elif args.command == "explain":
             entries = explain(args.term, d)
             if not entries:

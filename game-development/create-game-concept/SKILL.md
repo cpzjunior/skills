@@ -38,8 +38,12 @@ Talk in the user's language. The documents are always pt-BR (canonical) and Engl
    offline on one machine. Point out, without dropping them, the items that need 3D, online
    play, voice or large content, and ask whether to keep, simplify or move them to a later
    version.
-4. **Show a summary** of every decision (title, premise, objective, mechanics, references,
-   variant) and ask whether it is complete. Go back to the interview for what is missing.
+4. **Show a summary** of every decision (title, premise, objective, mechanics, the
+   30-second and 5-minute loops, references, variant) and ask whether it is complete. Go
+   back to the interview for what is missing. The loops stay in this summary and not in the
+   documents, because the category's format has no section for them; inside
+   `create-monogame-pipeline`, repeat them when presenting the documents at G1, so they are
+   recorded with the gate and the build plan can be built around them.
 5. **Write `README.pt-BR.md`**, following [references/format.md](references/format.md).
 6. **Translate to `README.md`** in the same pass (rules in format.md).
 7. **Validate** with the checklist in format.md.
@@ -64,10 +68,39 @@ The concept is complete when every line has an answer from the user.
 | Objective | What the player wants to achieve and how a session or the game ends | Short and long goals |
 | Mechanics | 4 to 7 actions or systems the player uses, each in one line | Pillars, progression, systems (economy, crafting, AI), with enough detail to show how they play |
 | References | Real games, sports, genres or works that inspired it | |
+| Core loop (summary only) | The 30-second loop: what the player does, sees and decides, over and over. The 5-minute loop: what those repetitions add up to (a delivery done, a room cleared, money for an upgrade) and how it sends the player back into the short loop | One 5-minute loop per pillar when they differ |
 
 Ask about what the player does before what the game looks like, because mechanics decide
 whether the idea is a game at all. A theme with no action ("a game about bureaucracy") needs
 at least one verb ("stamp, reject, hide") before the objective makes sense.
+
+Test the loops before the summary. The 30-second loop must be worth repeating with nothing
+unlocked yet: if it is only a chore that pays for upgrades, change the verb or what the
+player decides in it. And the last step of each loop must lead back to its first: a list
+that ends somewhere else is a sequence of events, not a loop, so ask what makes the player
+start again.
+
+## When the idea is "a game like X"
+
+Requests built on an existing game ("um jogo tipo Stardew") are common and welcome, but the
+concept has to describe a game of its own, because every later phase builds exactly what the
+concept says. Turn the reference into a design instead of refusing it:
+
+1. **Find what the user loves in X.** Ask with options about how it plays, not how it looks
+   (the routine of a day, collecting, the people, the calm pace, the pressure of a timer).
+   Their answer is the one part the concept keeps.
+2. **Say that part in your own design words,** as a short phrase about what the player does
+   and feels ("plan a short day and watch a place change because of it"), without X's names,
+   features or vocabulary, and build the interview around it.
+3. **Change the rest, with the user choosing among your proposals:** the fantasy (who the
+   player is and where), the art direction, and at least one rule of play, such as what the
+   player spends, how a day or a run ends, or what a mistake costs.
+4. **Record the reference honestly:** list X under References with one line on what the
+   concept keeps from it and what it changes, and check whether another real game is closer
+   than X.
+
+If the concept still reads as X with new names after step 3, say so and propose one more
+rule to change. The concept never uses X's characters, places, items, names or art.
 
 ## Rules
 
@@ -81,7 +114,8 @@ at least one verb ("stamp, reject, hide") before the objective makes sense.
 - Do not invent references, games, studies or numbers. List a reference only when it is
   real; when unsure, ask or leave it out.
 - Do not copy the subject or wording of the example concepts, or of an existing game the user
-  mentions; use them for depth and structure only.
+  mentions; use them for depth and structure only. A game the user cites as the model goes
+  through "When the idea is a game like X".
 - Add `## Implementações` (`## Implementations`) only when the user gives a real repository.
 
 ## Improving this skill
@@ -89,3 +123,9 @@ at least one verb ("stamp, reject, hide") before the objective makes sense.
 At the end of a task, propose new entries for a `Lessons learned` section: problems that cost
 a fix and could happen again, one line each with the reason. Skip what the skill already
 says. Add them to this file only after the user approves.
+
+When a problem comes back after a lesson already covers it, propose a check in a script or a
+test instead of rewording the lesson, because a second miss shows the text is not enough; say
+so when no check can catch it. For each approved lesson, check whether it also applies to the
+other skills of this domain (the table in `../SKILL.md`) and propose it there too, or say in
+one line why it does not.

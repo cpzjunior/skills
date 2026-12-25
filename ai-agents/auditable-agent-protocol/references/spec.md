@@ -129,6 +129,25 @@ CANCEL  (by the requester, any time before DONE)
 ASK and ANSWER let the receiver of a request ask the requester for what it needs, without
 escalating to a human. `re` of an ASK names the request; `re` of an ANSWER names the ASK.
 
+`python scripts/aap_cli.py flow audit.jsonl` checks a whole log against this diagram, in the
+log's order, because the validator sees one message at a time. It reports:
+
+| Finding | Meaning |
+|---|---|
+| `no-reply` | A REQ, QUERY or ASK has no reply by the end of the log. |
+| `not-finished` | An accepted REQ has no DONE, FAIL or CANCEL by the end of the log. |
+| `done-without-accept` | DONE or FAIL for a request that was never accepted. |
+| `after-close` | A message for a request or ASK that was already closed, or a second ACCEPT. |
+| `wrong-target` | `re` names the wrong kind of message, such as an ANSWER whose `re` is not an ASK. |
+| `repeated-id` | Two different messages share an id, so a reply to it is ambiguous. |
+| `logged-twice` | The same message appears twice in the log; it counts once. |
+| `unknown-reference` | `re` names an id that is not in the log. |
+
+An ERROR may name any message, not only a request. A log that holds only one side of a
+conversation reports every request as `no-reply`: check the merged log of both sides. The
+command reads audit entries, verbose messages, version 1 messages and wire messages as JSON
+strings, one per line, and lists the lines it could not read instead of guessing them.
+
 ## Examples
 
 Review with a condition:

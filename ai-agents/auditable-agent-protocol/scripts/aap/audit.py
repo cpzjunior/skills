@@ -23,3 +23,189 @@ def append(path, raw, detection, verbose=None, text=None):
     with open(path, "a", encoding="utf-8") as fh:
         fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
     return entry
+
+
+# ---------------------------------------------------------------- conversation flow
+
+REQUEST_INTENTS = ("REQUEST", "QUERY")
+REPLY_TO_REQUEST = ("ACCEPT", "REFUSE", "DONE", "FAIL", "CANCEL")
+
+
+def read_log(path, decode=None):
+    """Read a JSONL log into (messages, skipped).
+
+    Each line may be an audit entry (with "verbose" or "raw"), a verbose message (with
+    "intent"), a version 1 compact message, or a JSON string holding a wire message.
+    `decode` turns a raw message into its verbose dict; lines it cannot read are skipped and
+    reported, never guessed. Messages keep the log's order, which is the order checked.
+    """
+    messages, skipped = [], []
+    with open(path, encoding="utf-8") as fh:
+        for number, line in enumerate(fh, 1):
+            if not line.strip():
+                continue
+            try:
+                item = json.loads(line)
+            except ValueError as exc:
+                skipped.append({"line": number, "why": f"not JSON: {exc}"})
+                continue
+            verbose = None
+            try:
+                if isinstance(item, dict) and isinstance(item.get("verbose"), dict):
+                    verbose = item["verbose"]
+                elif isinstance(item, dict) and "raw" in item:
+                    verbose = decode(item["raw"]) if decode else None
+                elif isinstance(item, dict) and "intent" in item:
+                    verbose = item
+                elif decode is not None:
+                    verbose = decode(item)
+            except Exception as exc:  # a message the tools refuse is reported, not guessed
+                skipped.append({"line": number, "why": f"cannot decode: {exc}"})
+                continue
+            if not isinstance(verbose, dict) or not verbose.get("intent"):
+                skipped.append({"line": number, "why": "no decodable message"})
+                continue
+            messages.append({"line": number, "message": verbose})
+    return messages, skipped
+
+
+def check_flow(messages):
+    """Check a whole conversation against the flow in references/spec.md.
+
+    `messages` is a list of {"line": n, "message": verbose} in log order. Returns findings,
+    each {"line", "id", "kind", "message"}. The kinds:
+
+    - repeated-id: two different messages share an id, so a reply to it is ambiguous.
+    - logged-twice: the same message appears twice; only the first counts.
+    - unknown-reference: `re` names an id that is not in the log.
+    - wrong-target: a reply that needs a request (or an ANSWER that needs an ASK) names
+      another kind of message.
+    - done-without-accept: DONE or FAIL for a request that was never accepted.
+    - after-close: a message for a request or ASK that was already closed (DONE, FAIL,
+      REFUSE, ERROR, CANCEL, or a second ACCEPT).
+    - no-reply: at the end of the log a REQ, QUERY or ASK has no reply.
+    - not-finished: at the end of the log an accepted request has no DONE, FAIL or CANCEL.
+    """
+    findings = []
+    by_id, first_line = {}, {}
+    state = {}      # id -> "open" | "accepted" | "closed", for REQ, QUERY and ASK
+    closed_by = {}  # id -> line of the message that closed it
+    ask_of = {}     # ASK id -> request id
+
+    def report(entry, kind, text):
+        findings.append({"line": entry["line"], "id": entry["message"].get("id"), "kind": kind, "message": text})
+
+    def close(target_id, entry):
+        state[target_id] = "closed"
+        closed_by[target_id] = entry["line"]
+
+    later = {}  # id -> first line where it appears, to tell "later in the log" from "missing"
+    for entry in messages:
+        later.setdefault(entry["message"].get("id"), entry["line"])
+
+    for entry in messages:
+        msg = entry["message"]
+        mid, intent, ref = msg.get("id"), msg.get("intent"), msg.get("reply_to")
+        if mid is not None:
+            if mid in by_id:
+                if by_id[mid] == msg:
+                    report(entry, "logged-twice", f"message '{mid}' is the same as on line {first_line[mid]}; counted once")
+                    continue
+                report(entry, "repeated-id", f"id '{mid}' was already used on line {first_line[mid]} by another message")
+            else:
+                by_id[mid], first_line[mid] = msg, entry["line"]
+                if intent in REQUEST_INTENTS or intent == "ASK":
+                    state[mid] = "open"
+        if ref is None:
+            continue
+        target = by_id.get(ref)
+        if target is None:
+            if ref in later:
+                report(entry, "unknown-reference", f"{intent} '{mid}' answers '{ref}', which appears only later, "
+                                                   f"on line {later[ref]}: the log is out of order")
+            else:
+                report(entry, "unknown-reference", f"{intent} '{mid}' answers '{ref}', which is not in the log")
+            continue
+        t_intent = target.get("intent")
+
+        if intent == "ANSWER":
+            if t_intent != "ASK":
+                report(entry, "wrong-target", f"ANSWER '{mid}' answers '{ref}', a {t_intent}; an ANSWER answers an ASK")
+            elif state.get(ref) == "closed":
+                report(entry, "after-close", f"ANSWER '{mid}' answers ASK '{ref}', already answered on line {closed_by[ref]}")
+            elif state.get(ask_of.get(ref)) == "closed":
+                report(entry, "after-close", f"ANSWER '{mid}' answers ASK '{ref}' of request '{ask_of[ref]}', closed on line {closed_by[ask_of[ref]]}")
+                close(ref, entry)
+            else:
+                close(ref, entry)
+            continue
+
+        if intent == "ASK":
+            flagged = True
+            if t_intent != "REQUEST":
+                report(entry, "wrong-target", f"ASK '{mid}' names '{ref}', a {t_intent}; an ASK names the request it needs to continue")
+            elif state.get(ref) == "closed":
+                report(entry, "after-close", f"ASK '{mid}' is about request '{ref}', closed on line {closed_by[ref]}")
+            else:
+                flagged = False
+            if flagged and state.get(mid) == "open":
+                del state[mid]  # already reported; do not report it again as unanswered
+            if mid is not None:
+                ask_of[mid] = ref
+            continue
+
+        if intent in ("REFUSE", "ERROR") and t_intent == "ASK":
+            if state.get(ref) == "closed":
+                report(entry, "after-close", f"{intent} '{mid}' answers ASK '{ref}', already answered on line {closed_by[ref]}")
+            else:
+                close(ref, entry)
+            continue
+
+        if intent == "INFORM":
+            if state.get(ref) == "closed":
+                report(entry, "after-close", f"INFORM '{mid}' is for {t_intent} '{ref}', closed on line {closed_by[ref]}")
+            elif t_intent == "QUERY":
+                close(ref, entry)
+            continue
+
+        if intent == "ERROR" and t_intent not in REQUEST_INTENTS:
+            continue  # an ERROR may name any message that broke the protocol
+
+        if intent in REPLY_TO_REQUEST or intent == "ERROR":
+            if t_intent not in REQUEST_INTENTS:
+                report(entry, "wrong-target", f"{intent} '{mid}' answers '{ref}', a {t_intent}; it must answer a REQ or QUERY")
+                continue
+            current = state.get(ref)
+            if current == "closed":
+                report(entry, "after-close", f"{intent} '{mid}' is for {t_intent} '{ref}', closed on line {closed_by[ref]}")
+                continue
+            if t_intent == "QUERY" and intent in ("ACCEPT", "DONE", "FAIL"):
+                report(entry, "wrong-target", f"{intent} '{mid}' answers QUERY '{ref}'; a QUERY is answered with INFORM, REFUSE or ERROR")
+                continue
+            if intent == "ACCEPT":
+                if current == "accepted":
+                    report(entry, "after-close", f"ACCEPT '{mid}' accepts request '{ref}' a second time")
+                state[ref] = "accepted"
+            elif intent in ("DONE", "FAIL"):
+                if current != "accepted":
+                    report(entry, "done-without-accept", f"{intent} '{mid}' finishes request '{ref}', which was never accepted")
+                close(ref, entry)
+            else:  # REFUSE, ERROR, CANCEL
+                close(ref, entry)
+
+    for mid, current in state.items():
+        if current == "closed":
+            continue
+        msg = by_id[mid]
+        entry = {"line": first_line[mid], "message": msg}
+        intent = msg.get("intent")
+        if current == "accepted":
+            report(entry, "not-finished", f"request '{mid}' was accepted but has no DONE, FAIL or CANCEL")
+        elif intent == "ASK":
+            report(entry, "no-reply", f"ASK '{mid}' has no ANSWER, REFUSE or ERROR")
+        elif intent == "QUERY":
+            report(entry, "no-reply", f"QUERY '{mid}' has no INFORM, REFUSE or ERROR")
+        else:
+            report(entry, "no-reply", f"request '{mid}' has no ACCEPT, REFUSE or ERROR")
+    findings.sort(key=lambda f: f["line"])
+    return findings

@@ -65,6 +65,10 @@ No summarizing, improving, notes or introductions.
   order.
 - The English mirrors the Portuguese line by line.
 - Every mechanic serves the objective; nothing in the objective lacks a mechanic.
+- Every action of the 30-second loop agreed in the summary appears among the mechanics
+  (the loop itself stays out of the documents, because this format has no section for it).
+- When the idea came from "a game like X", the concept differs from X in fantasy, art
+  direction and at least one rule, and References says what it keeps and what it changes.
 - No wording copied from the examples.
 - Every reference is real or was given by the user.
 - The slug is English kebab case from the title: `name-subtitle`, without articles cut.

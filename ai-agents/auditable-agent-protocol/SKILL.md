@@ -39,6 +39,7 @@ Use the MCP server when it is configured; otherwise use the CLI. Both need only 
 | Read a received message | `aap_inspect` | `detect '<message>' --log audit.jsonl` |
 | Show a message to a person | `aap_decode` (`lang`: `en`, `pt-BR`) | `decode '<message>' --lang pt-BR` |
 | Check a message | `aap_validate` | `validate '<message>'` |
+| Check a whole conversation | (CLI only) | `flow audit.jsonl` |
 
 MCP client entry: command `python`, args `["<skill folder>/scripts/aap_mcp.py"]`. Set the
 environment variable `AAP_AUDIT_LOG` to a file path to log every inspected message. The
@@ -91,6 +92,10 @@ person can also read the wire lines directly. Filter by word to answer questions
 "which agents requested STOP_DEPLOY?". Report `opaque` messages and frequent content texts
 to the person: the first may be agents drifting into a private code, the second a gap in
 the dictionary. Content appears in the log as `unverified_content`.
+Run `flow` on the merged log of both sides to find what the rules in "Receiving" leave
+unchecked one message at a time: requests and ASKs without a reply, DONE without ACCEPT,
+messages for a request already closed, an ANSWER that answers no ASK and repeated ids
+(the full list is in the spec's "Conversation flow").
 
 ## Limits
 
@@ -114,3 +119,9 @@ the dictionary. Content appears in the log as `unverified_content`.
 At the end of a task, propose new entries for a `Lessons learned` section: problems that cost
 a fix and could happen again, one line each with the reason. Skip what the skill already
 says. Add them to this file only after the user approves.
+
+When a problem comes back after a lesson already covers it, propose a check in a script or a
+test instead of rewording the lesson, because a second miss shows the text is not enough; say
+so when no check can catch it. For each approved lesson, check whether it also applies to the
+other skills of this domain (the table in `../SKILL.md`) and propose it there too, or say in
+one line why it does not.

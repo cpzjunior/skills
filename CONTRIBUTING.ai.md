@@ -7,6 +7,8 @@ When editing:
 * Write direct instructions with their reasons; no personal paths, credentials or machine-specific details.
 * Prefer lessons proven in real projects and link public examples.
 * End each skill by proposing lessons learned after use. Add a `Lessons learned` section only with lessons from real use, one line each with the reason, approved by the maintainer.
+* When a failure comes back after its lesson was written, turn the lesson into a check in a script or a test instead of rewording it, because a second miss shows the text is not enough. Say so when no check can catch it.
+* Before adding an approved lesson, check whether it also applies to the other skills of the same domain, and add it there too or say in one line why it does not.
 * Update the README (`README.md`, `README.pt-BR.md`, `README.ai.md`) only when adding or renaming a domain; list skills only in their domain's table.
 
 Propose a new skill or domain directly in a pull request, describing the task it covers. Contributions are distributed under the CC BY 4.0 license. The maintainer has final editorial authority.

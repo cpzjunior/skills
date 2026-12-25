@@ -156,6 +156,56 @@ animation and the peak of a win, and name it in the character sheet.
   body, so they keep moving when the body stops.
 - **Arms opposite to legs** in a walk, and the arm that swings forward breaks the silhouette.
 
+### Motion recipes
+
+These four recipes cover what the general rules above leave stiff: a short-legged body that
+has to run, cloth and hair, the head, and the limbs on the far side. Each one tells the build
+script (Workflow step 5) what to offset in each frame.
+
+**Run with a compact body.** When the legs are 3 px long or shorter, as in a character of 2
+heads or less at 16 to 32 px, there is no room for a stride: the legs can only open and
+close. Let the whole body carry the run instead, in a 4-frame cycle at 10 to 12 fps. Each
+step gets a down frame and an up frame, and the second step swaps the legs:
+
+| Frame | Body | Legs | Arms |
+|---|---|---|---|
+| 1, first step down | 1 px down and 1 px wider (squash), leaning 1 px forward | the front foot lands 1 to 2 px ahead of the pivot; the back foot 1 px behind, lifted 1 px | the arm opposite the front foot swings forward and breaks the outline |
+| 2, first step up | 1 px up, back to its normal width, still leaning | both feet off the ground: the front leg tucks under the body, the back leg kicks 1 px out behind | both arms pass close to the body |
+| 3, second step down | as frame 1 | as frame 1 with the legs swapped | as frame 1 with the arms swapped |
+| 4, second step up | as frame 2 | as frame 2 with the legs swapped | as frame 2 with the arms swapped |
+
+- Keep the lean in every frame and put the head 1 px ahead of the hips, because the lean is
+  what says "running" when the legs cannot.
+- Set `"airborne": true` on the run, because the up frames lift both feet off the baseline.
+- With 6 frames, add one passing frame after each down frame, with the body at its normal
+  height and the legs crossing under it. Do not go below 4: two frames read as hopping.
+- Check frames 1 and 3 in silhouette: if they look the same, push the front foot and the
+  forward arm 1 px further out.
+
+**Swing for loose parts.** Build a cape, scarf, ponytail, tail or feather as a chain of 2 to
+4 segments, starting at the point where it is attached. In the build script, segment `k` takes
+the offset that the attachment point had `k` frames earlier, counting backwards around the
+loop in a cycle. The tip therefore trails the body, and the part keeps moving for a frame or
+two after the body stops.
+
+- Moving forward, the part streams behind and rises 1 px for each segment at a run, less at
+  a walk. On a stop or a landing, it swings 1 px past its rest position one frame after the
+  body stops, then settles back over the next frame or two.
+- In an idle, move the tip 1 px against the body's bob, so the part breathes with it.
+- Give the part a different curve in every frame. If its shape stays the same and only its
+  position changes, it reads as a solid piece of the body instead of cloth or hair.
+
+**Head one frame late.** When the body changes height or stops (the lowest frame of a bob, a
+landing, the end of a hit), let the head reach the new position one frame after the body.
+In the script, the head's vertical offset in frame `i` is the body's offset in frame `i - 1`.
+Keep the head's horizontal position with the body, or the neck seems to stretch sideways.
+
+**Far limbs one tone darker.** In 3/4 view, draw the arm and the leg on the side away from
+the viewer one step darker on their ramp: light becomes base and base becomes shadow. Stop
+at the darkest tone above the outline: a far limb in the outline tone merges with the line
+and reads as a hole in the body. Check the gray view: the far limb separates from the body
+by value, not by an outline drawn around it.
+
 ## Style
 
 The style changes proportions and detail, not these rules. Agree on it with the user in the
