@@ -14,53 +14,53 @@ follow from top to bottom.
 Optional references. If one is close to the new game, read only that one, starting with
 its `README.ai.md`; open chapters and source files only as needed.
 
-- [Air Hockey Pro](https://github.com/cpzjunior/air-hockey-pro): top-down air hockey with a career mode.
+- [Air Hockey Pro: The Path to Glory](https://github.com/cpzjunior/air-hockey-pro): top-down air hockey with a career mode.
   Closest for free 2D movement and fast collisions.
-- [Crappy Bird](https://github.com/cpzjunior/crappy-bird): endless side-scrolling flight with bombs, a career and a shop.
+- [Crappy Bird: Poop Bombing](https://github.com/cpzjunior/crappy-bird): endless side-scrolling flight with bombs, a career and a shop.
   Closest for gravity, scrolling and generated courses.
-- [Dice Conquest](https://github.com/cpzjunior/dice-conquest): turn-based territory conquest resolved with dice sums.
+- [Dice Conquest: The High Roller’s War](https://github.com/cpzjunior/dice-conquest): turn-based territory conquest resolved with dice sums.
   Closest for hex maps, procedural campaigns, exact probabilities and turn-based AI.
-- [Elemental Bombs](https://github.com/cpzjunior/elemental-bombs): grid action and puzzle game where
+- [Elemental Bombs: Chain Reactions](https://github.com/cpzjunior/elemental-bombs): grid action and puzzle game where
   elemental explosions mix and trigger chain reactions.
   Closest for grid movement, destructible arenas, blast planning and enemy behavior.
-- [Extreme Ironing Championship](https://github.com/cpzjunior/extreme-ironing-championship):
+- [Extreme Ironing Championship: Flat Out Peril](https://github.com/cpzjunior/extreme-ironing-championship):
   side-view platforming, board setup and ironing in a five-discipline championship.
   Closest for variable jumps, hazards, inverted-pendulum and grid minigames.
-- [Galactic Border Control](https://github.com/cpzjunior/galactic-border-control): satirical
+- [Galactic Border Control: Human Quarantine](https://github.com/cpzjunior/galactic-border-control): satirical
   inspection and management where a rulebook decides every stamp.
   Closest for shift state machines, procedural cases, incidents and progressive rules.
-- [Infinite Backrooms Manager](https://github.com/cpzjunior/infinite-backrooms-manager):
+- [Infinite Backrooms Manager: Entity-Proof Audit](https://github.com/cpzjunior/infinite-backrooms-manager):
   top-down management in endless procedurally computed corridors.
   Closest for infinite worlds, inventory, orders, entity AI and audit goals.
-- [Minezone Pathfinder](https://github.com/cpzjunior/minezone-pathfinder): minefield puzzle where a limited scanner
+- [Minezone Pathfinder: Creating the Safe Route](https://github.com/cpzjunior/minezone-pathfinder): minefield puzzle where a limited scanner
   reveals a safe route across dangerous terrain.
   Closest for logic puzzles, route planning, generated maps and solver validation.
-- [Paddle Grand Master](https://github.com/cpzjunior/paddle-grand-master): Pong-like paddle game with tournaments.
+- [Paddle Grand Master: The World Circuit](https://github.com/cpzjunior/paddle-grand-master): Pong-like paddle game with tournaments.
   Closest for paddles, ball bounces and trajectory prediction.
-- [Parasite Shooter](https://github.com/cpzjunior/parasite-shooter): microscopic top-down shooter with campaigns,
+- [Parasite Shooter: Microscopic Menace](https://github.com/cpzjunior/parasite-shooter): microscopic top-down shooter with campaigns,
   survival waves, bosses and upgrades.
   Closest for top-down shooting, enemy behavior, boss phases and generated maps.
-- [Seiji Man](https://github.com/cpzjunior/seiji-man): maze chase where a politician collects coins while chasers hunt him.
+- [Seiji-Man: Public Money Dash](https://github.com/cpzjunior/seiji-man): maze chase where a politician collects coins while chasers hunt him.
   Closest for text-map mazes on a cell grid, corridor movement and chasers with personalities
   that path with breadth-first search.
-- [Shared Stack Duel](https://github.com/cpzjunior/shared-stack-duel): turn-based falling-block duel
+- [Shared Stack Duel: One Board, Two Rivals](https://github.com/cpzjunior/shared-stack-duel): turn-based falling-block duel
   where two rivals alternate on one shared board.
   Closest for shared-board rules, alternating turns, falling pieces and a placement-search bot.
-- [Slinky Escape](https://github.com/cpzjunior/slinky-escape): top-down snake escaping through the house and the city.
+- [Slinky Escape: No Cage Can Hold My Hunger](https://github.com/cpzjunior/slinky-escape): top-down snake escaping through the house and the city.
   Closest for step movement with a turn queue, A* chasers, stars for par times and darkness
   with light cones.
-- [The Counterspy](https://github.com/cpzjunior/the-counterspy): side-view stealth with disguises,
+- [The Counterspy: Infiltrate, Disguise, Discover](https://github.com/cpzjunior/the-counterspy): side-view stealth with disguises,
   suspicion, guards and a lockdown escape.
   Closest for building navigation, guard state machines, witness detection and stealth rules.
-- [To the Moon and Beyond](https://github.com/cpzjunior/to-the-moon-and-beyond): vertical
+- [To the Moon and Beyond: One Leap For My Cheese](https://github.com/cpzjunior/to-the-moon-and-beyond): vertical
   platformer with automatic meteor bounces and timed Super Bounces.
   Closest for pogo physics, timed inputs, reachability checks and endless climbing.
-- [Trebucket Siege](https://github.com/cpzjunior/trebucket-siege): real-time side-view siege
+- [Trebucket Siege: Ballistic Warfare in Motion](https://github.com/cpzjunior/trebucket-siege): real-time side-view siege
   with mobile trebuchets, projectiles and destructible structures.
   Closest for projectile physics, wind, structural support and collapse.
 
 When a game serves as the base, copy its generic files (menus, saves, localization, scene
-manager, audio renderer, build and release scripts) with shell commands and replace the
+manager, audio renderer, build files) with shell commands and replace the
 namespace; do not retype them or create a shared library, so each repository reads on its
 own. Then search for leftovers of the old game's name.
 
@@ -101,7 +101,7 @@ src/<Game>/
   Content/Lang/*.json        en; pt-BR, es, it, de optional
   GameInfo.cs                title, version, IsDebugBuild
 tests/<Game>.Tests/          xUnit: rules, physics, AI, texts; progression, audio optional
-scripts/publish.ps1          optional: release script
+scripts/publish.ps1          optional: release script, copied from this skill
 docs/NN-topic/README*.md
 ```
 
@@ -158,6 +158,9 @@ None is mandatory. Propose in the plan only the ones that fit the game.
 
 ## Documentation
 
+- The root README is titled with the full title of the concept, subtitle included
+  (`# Air Hockey Pro: The Path to Glory`), in every human language; the window and the menu
+  title may use the short name.
 - Every README and doc exists as `README.md` (en), `README.pt-BR.md` and `README.ai.md`
   (dense prose for agents), each human version starting with a language bar:
   `| 🇺🇸 [en](README.md) | 🇧🇷 [pt-BR](README.pt-BR.md) | 🤖 [ai](README.ai.md) |`
@@ -174,10 +177,20 @@ None is mandatory. Propose in the plan only the ones that fit the game.
 
 ## Release
 
-Optional: propose it in the plan. `scripts/publish.ps1` (PowerShell 7) checks that
-`<Version>` equals `GameInfo.Version`, runs the tests, publishes a self-contained Release build per runtime (default `win-x64`
-and `linux-x64`), adds README and LICENSE, removes `.pdb` and XML docs, zips each build into
-`artifacts/release/<version>/` and prints SHA-256 hashes. Release notes stay short.
+Optional: propose it in the plan. Copy [scripts/publish.ps1](scripts/publish.ps1) (PowerShell
+7.4+) to the game without changes: it finds the project, the name, the version and the GitHub
+repository by itself, so the copy in every game is identical. Improve it here and copy it
+again; never edit the copy in a game.
+
+- It checks that `<Version>` equals `GameInfo.Version`, runs the tests, publishes a
+  self-contained Release build per runtime, adds README (media links pointing to GitHub),
+  LICENSE and the `OFL*.txt` font licenses, removes `.pdb` and XML docs, packs each build into
+  `artifacts/release/<version>/` and prints SHA-256 hashes.
+- Default runtimes: `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`, `osx-x64`, `osx-arm64`.
+  Windows packages are `.zip`; Linux and macOS ones are `.tar.gz`, which keeps the execute bit.
+- `-Web` and `-Android` also publish `src/<Game>.Web` and `src/<Game>.Android`; they stop with
+  a clear message when the game has no such project.
+- Tags are `v<version>`. Release notes stay short and say which systems were not tested.
 
 ## Verification
 
