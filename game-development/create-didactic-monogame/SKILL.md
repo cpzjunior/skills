@@ -18,6 +18,20 @@ its `README.ai.md`; open chapters and source files only as needed.
   Closest for free 2D movement and fast collisions.
 - [Crappy Bird](https://github.com/cpzjunior/crappy-bird): endless side-scrolling flight with bombs, a career and a shop.
   Closest for gravity, scrolling and generated courses.
+- [Dice Conquest](https://github.com/cpzjunior/dice-conquest): turn-based territory conquest resolved with dice sums.
+  Closest for hex maps, procedural campaigns, exact probabilities and turn-based AI.
+- [Elemental Bombs](https://github.com/cpzjunior/elemental-bombs): grid action and puzzle game where
+  elemental explosions mix and trigger chain reactions.
+  Closest for grid movement, destructible arenas, blast planning and enemy behavior.
+- [Extreme Ironing Championship](https://github.com/cpzjunior/extreme-ironing-championship):
+  side-view platforming, board setup and ironing in a five-discipline championship.
+  Closest for variable jumps, hazards, inverted-pendulum and grid minigames.
+- [Galactic Border Control](https://github.com/cpzjunior/galactic-border-control): satirical
+  inspection and management where a rulebook decides every stamp.
+  Closest for shift state machines, procedural cases, incidents and progressive rules.
+- [Infinite Backrooms Manager](https://github.com/cpzjunior/infinite-backrooms-manager):
+  top-down management in endless procedurally computed corridors.
+  Closest for infinite worlds, inventory, orders, entity AI and audit goals.
 - [Minezone Pathfinder](https://github.com/cpzjunior/minezone-pathfinder): minefield puzzle where a limited scanner
   reveals a safe route across dangerous terrain.
   Closest for logic puzzles, route planning, generated maps and solver validation.
@@ -29,9 +43,21 @@ its `README.ai.md`; open chapters and source files only as needed.
 - [Seiji Man](https://github.com/cpzjunior/seiji-man): maze chase where a politician collects coins while chasers hunt him.
   Closest for text-map mazes on a cell grid, corridor movement and chasers with personalities
   that path with breadth-first search.
+- [Shared Stack Duel](https://github.com/cpzjunior/shared-stack-duel): turn-based falling-block duel
+  where two rivals alternate on one shared board.
+  Closest for shared-board rules, alternating turns, falling pieces and a placement-search bot.
 - [Slinky Escape](https://github.com/cpzjunior/slinky-escape): top-down snake escaping through the house and the city.
   Closest for step movement with a turn queue, A* chasers, stars for par times and darkness
   with light cones.
+- [The Counterspy](https://github.com/cpzjunior/the-counterspy): side-view stealth with disguises,
+  suspicion, guards and a lockdown escape.
+  Closest for building navigation, guard state machines, witness detection and stealth rules.
+- [To the Moon and Beyond](https://github.com/cpzjunior/to-the-moon-and-beyond): vertical
+  platformer with automatic meteor bounces and timed Super Bounces.
+  Closest for pogo physics, timed inputs, reachability checks and endless climbing.
+- [Trebucket Siege](https://github.com/cpzjunior/trebucket-siege): real-time side-view siege
+  with mobile trebuchets, projectiles and destructible structures.
+  Closest for projectile physics, wind, structural support and collapse.
 
 When a game serves as the base, copy its generic files (menus, saves, localization, scene
 manager, audio renderer, build and release scripts) with shell commands and replace the
