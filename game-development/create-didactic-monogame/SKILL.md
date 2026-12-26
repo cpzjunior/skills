@@ -72,11 +72,13 @@ such as `https://raw.githubusercontent.com/cpzjunior/slinky-escape/HEAD/README.a
 
 1. Read the game concept. A concept written by `create-game-concept` (or a `game-concepts`
    document from project-ideas) is the expected input; its mechanics are the scope.
-2. Present a short plan: core loop, mechanics, modes, stages, what is reused and the
-   decisions that really need the user. Propose defaults for the rest.
+2. Present a short plan: core loop, mechanics, modes, stages, platforms, what is reused and the
+   decisions that really need the user. Propose defaults for the rest. Platforms default to desktop
+   and browser, with the touch gestures described; Android only if the user asks.
 3. After approval, build in this order, with a task list: scaffold, Core rules and
    tests, controllers and AI, progression, scenes and rendering, screenshot and video
-   capture, texts, audio, icon, docs, release script (if planned), verification.
+   capture, texts, audio, icon, touch and browser version (if planned), docs, release script
+   (if planned), verification.
 4. Finish with what changed, how it was verified and what still needs a real build and
    playtest.
 5. Propose new entries for "Lessons learned": problems that cost a fix in this game and could
@@ -95,11 +97,13 @@ Directory.Build.props        net10.0, Nullable, ImplicitUsings off, TreatWarning
 src/<Game>/
   <Game>.csproj              DesktopGL, GenerateDocumentationFile, <Version>; icon optional
   Core/                      pure C# (System.Numerics): rules, physics, AI, progression, events
-  Scenes/  UI/  Rendering/  Input/  Localization/  Settings/  (Audio/ optional)
+  Scenes/  UI/  Rendering/  Input/  Localization/  Settings/  Platform/  (Audio/ optional)
   Rendering/FrameCapture.cs  screenshot (F2) and video (F3) capture
   Content/Fonts/             OFL TTFs + .spritefont (Latin-1)
   Content/Lang/*.json        en; pt-BR, es, it, de optional
   GameInfo.cs                title, version, IsDebugBuild
+src/<Game>.Web/              optional: browser version, not in the solution
+src/<Game>.Android/          optional: Android version, not in the solution
 tests/<Game>.Tests/          xUnit: rules, physics, AI, texts; progression, audio optional
 scripts/publish.ps1          optional: release script, copied from this skill
 docs/NN-topic/README*.md
@@ -124,11 +128,17 @@ docs/NN-topic/README*.md
   catalogs as data. A new variant is a new entry, not a new `if`.
 - Settings and progress saved as JSON in the user's application data, sanitized on load;
   a reset-progress option with confirmation.
+- What differs between systems goes through `Platform/IGamePlatform.cs`: the game asks questions
+  (`CanQuit`, `HasWindow`, `PausesInBackground`) instead of checking the system, with no `#if`. Saves
+  go through `Settings/ISaveStorage.cs` and JSON through the generated `Settings/GameJson.cs`. Do it
+  from the start, even in a desktop-only game: it is cheap then, and another system later becomes one
+  new project.
 - Debug builds: F9 forces a win and F10 a loss through the normal events.
 
 ## Screenshot and video capture (mandatory)
 
-Every game ships with it, in Debug and Release builds. **F2** saves a 1280x720 PNG of the
+Every desktop build ships with it, in Debug and Release; browser and Android have
+no capture. **F2** saves a 1280x720 PNG of the
 virtual screen to `Pictures/<Game title>/`; **F3** starts and stops a silent MP4 to
 `Videos/<Game title>/`, piped to an external `ffmpeg`. Capture errors never crash the game,
 and feedback is drawn outside the captured frame.
@@ -141,6 +151,10 @@ arguments, the threading and disposal rules and the localized messages.
 
 None is mandatory. Propose in the plan only the ones that fit the game.
 
+- **Browser version with touch controls**, suggested by default: read
+  [references/web.md](references/web.md) and [references/touch.md](references/touch.md) when planning.
+- **Android version**, only if the user asks: read [references/android.md](references/android.md) and
+  the touch reference. Tell the user about the installation rules described there.
 - A language screen on first run; options for language, master/music/effects volume,
   controls (keyboard, mouse, gamepad, interchangeable), fullscreen, theme, player color and
   motion effects.
@@ -210,6 +224,8 @@ again; never edit the copy in a game.
   of captures and appeared only later.
 - If the environment cannot restore NuGet packages, compile Core and tests against a small
   xUnit stub and type-check the game against a minimal MonoGame API stub.
+- For the browser and Android versions, follow the verification section of their references.
+  Compiling is not running.
 - Unit test `CaptureFiles` names and folders. Without a real build, type-check
   `FrameCapture.cs` against the MonoGame stub and run the recorder with a real ffmpeg.
 - Say what was tested and what was not (a real build, a playtest, F2 and F3 in the game).
@@ -238,3 +254,7 @@ again; never edit the copy in a game.
 - Menus over an animated backdrop need a translucent plate behind the text: moving art hides it.
 - Ignore input for about 0.25 s after the screen changes: a double click would answer the next
   question before anyone reads it.
+- Do not use `Task.Run` for long work such as map generation: the browser has one thread. Advance an
+  iterator a few milliseconds per frame, which works the same everywhere.
+- When a script generates the translations, edit the script, never the JSON files: the next run
+  erases the change in silence.
