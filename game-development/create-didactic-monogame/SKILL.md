@@ -58,6 +58,9 @@ its `README.ai.md`; open chapters and source files only as needed.
 - [Trebucket Siege: Ballistic Warfare in Motion](https://github.com/cpzjunior/trebucket-siege): real-time side-view siege
   with mobile trebuchets, projectiles and destructible structures.
   Closest for projectile physics, wind, structural support and collapse.
+- [Varzea Soccer: Inglourious Ballers](https://github.com/cpzjunior/varzea-soccer): single-player slapstick
+  arcade football with quick matches, championships, careers and chaos interruptions.
+  Closest for soccer match rules, team editing, progression and randomized match events.
 
 When a game serves as the base, copy its generic files (menus, saves, localization, scene
 manager, audio renderer, build files) with shell commands and replace the
