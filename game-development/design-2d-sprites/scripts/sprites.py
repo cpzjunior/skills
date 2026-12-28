@@ -2,8 +2,10 @@
 
 Usage:
   python sprites.py check sprite.json
-  python sprites.py render sprite.json --out DIR [--scale 8] [--background #3a3a3a]
+  python sprites.py check sprite.json [--palette game-palette.json]
+  python sprites.py render sprite.json --out DIR [--scale 8] [--display-scale 2] [--background #3a3a3a]
   python sprites.py pivot sprite.json [--scale 2]
+  python sprites.py lineup hero.json enemy.json ... --out lineup.png [--scale 2] [--background #3a3a3a]
 
 A sprite file holds a palette (one character per color, "." is transparent) and
 animations, each a list of frames, each frame a list of strings of equal width.
@@ -12,11 +14,16 @@ Optional keys: "pivot" (pixel index [x, y] the game places on the ground), "faci
 from dark to light, one ramp per material) and "kind" ("character", "object", "ui" or
 "effect"; the character warnings apply only to "character", the default when it is missing,
 and the detached and noisy pixel warnings do not apply to "effect", whose loose drops are the drawing).
+More optional keys: "role" ("hero", "mob", "boss" or "npc", compared by lineup), "light"
+("top-left" or "top-right"), "game_palette" (path, relative to the sprite file, of the palette
+every sprite of the game shares) and, per animation, "loop" ("cycle", "pingpong" or "once") and
+"ticks" (how many 60 Hz game updates each frame stays on screen, one number per frame).
 """
 
 import argparse
 import colorsys
 import json
+import math
 import struct
 import sys
 import zlib
@@ -35,6 +42,18 @@ CLOSE_LUMINANCE = 0.10      # luminance gap under which two touching materials' 
 CLOSE_HUE = 30              # hue gap in degrees under which the same two tones also share a color
 GRAY_SATURATION = 0.15      # saturation under which a tone has no hue to tell it apart
 KINDS = ("character", "object", "ui", "effect")
+ROLES = ("hero", "mob", "boss", "npc")
+LOOPS = ("cycle", "pingpong", "once")
+LIGHTS = ("top-left", "top-right")
+UPDATE_RATE = 60            # MonoGame's fixed time step: Update runs 60 times per second
+SHADOW_OPEN_SHARE = 0.10    # share of shadow-side edge pixels in a ramp's lightest tone that opens the outline
+SEAM_MIN_JUMP = 1.0         # pixels the body's center may move at the loop's wrap before it can pop
+SEAM_FACTOR = 2.0           # how many times the largest step between frames the wrap may move
+BOSS_MIN = 1.5              # a boss at least this many times the hero's height reads as a boss
+LIGHT_BACKGROUND = (230, 230, 230, 255)
+DARK_BACKGROUND = (16, 16, 16, 255)
+ONION_TINT = (255, 64, 96)
+ONION_STRENGTH = 0.45       # how much of the tint the previous frame's ghost takes over the background
 SILHOUETTE = (16, 16, 16, 255)
 SILHOUETTE_BACKGROUND = (220, 220, 220, 255)
 
@@ -81,6 +100,12 @@ def load(path):
         raise SpriteError(f"facing {data['facing']!r} must be \"right\" or \"left\"")
     if data.setdefault("kind", "character") not in KINDS:
         raise SpriteError(f"kind {data['kind']!r} must be one of {', '.join(KINDS)}")
+    if data.get("role") is not None and data["role"] not in ROLES:
+        raise SpriteError(f"role {data['role']!r} must be one of {', '.join(ROLES)}")
+    if data.setdefault("light", "top-left") not in LIGHTS:
+        raise SpriteError(f"light {data['light']!r} must be one of {', '.join(LIGHTS)}")
+    if data.get("game_palette"):
+        data["_game_palette"] = load_game_palette(Path(path).parent / data["game_palette"])
     for name, keys in data.get("materials", {}).items():
         missing = set(keys) - set(palette)
         if missing:
@@ -89,6 +114,13 @@ def load(path):
         frames = spec.get("frames", [])
         if not frames:
             raise SpriteError(f"animation {anim!r} has no frames")
+        if spec.setdefault("loop", "cycle") not in LOOPS:
+            raise SpriteError(f"{anim}: loop {spec['loop']!r} must be one of {', '.join(LOOPS)}")
+        ticks = spec.get("ticks")
+        if ticks is not None and (len(ticks) != len(frames) or not all(
+                isinstance(t, int) and not isinstance(t, bool) and t > 0 for t in ticks)):
+            raise SpriteError(f"{anim}: \"ticks\" needs one whole number above 0 per frame "
+                              f"({len(frames)} frames)")
         for i, frame in enumerate(frames):
             where = f"{anim}[{i}]"
             if len(frame) != height:
@@ -101,6 +133,43 @@ def load(path):
                     raise SpriteError(f"{where} row {y} uses colors not in the palette: {''.join(sorted(unknown))}")
     data["_palette"] = palette
     return data
+
+
+def load_game_palette(path):
+    """Read the palette every sprite of a game shares and return its colors as RGB tuples.
+
+    The file holds a list of "#rrggbb", or an object whose "colors" is such a list or a
+    {name: "#rrggbb"} map (the named form fits a Palette.cs with named colors).
+    """
+    try:
+        raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    except OSError as exc:
+        raise SpriteError(f"cannot read the game palette {path}: {exc.strerror}") from exc
+    colors = raw.get("colors") if isinstance(raw, dict) else raw
+    if isinstance(colors, dict):
+        colors = list(colors.values())
+    if not isinstance(colors, list) or not colors:
+        raise SpriteError(f"game palette {path} needs a list of \"#rrggbb\" colors")
+    return {parse_color(c)[:3] for c in colors}
+
+
+def frame_ticks(spec):
+    """How many 60 Hz updates each frame of an animation stays on screen.
+
+    "ticks" gives them; otherwise the fps is spread over the updates, which is even only when
+    the fps divides 60 (8 fps shows frames for 7 or 8 updates, so the animation stutters).
+    """
+    if spec.get("ticks"):
+        return list(spec["ticks"])
+    fps = spec.get("fps") or 0
+    if fps <= 0:
+        return []
+    shown, out = 0, []
+    for i in range(1, len(spec["frames"]) + 1):
+        until = round(i * UPDATE_RATE / fps)
+        out.append(until - shown)
+        shown = until
+    return out
 
 
 # ---------------------------------------------------------------- frame analysis
@@ -183,6 +252,67 @@ def changed_share(before, after):
     return sum(cell(before, x, y) != after[y][x] for x, y in cells) / len(cells)
 
 
+def l_corners(frame):
+    """Pixels that double a line: exactly two opaque 4-neighbors at a right angle, with the
+    corner between those two neighbors transparent. Removing the pixel leaves the line one
+    pixel thick and still joined at the diagonal.
+
+    The frame is read in order and each pixel found counts as removed for the ones after it,
+    so a staircase that is doubled all along lists one pixel per step, the ones to drop.
+    """
+    grid = [list(row) for row in frame]
+    found = []
+    for y, row in enumerate(grid):
+        for x, key in enumerate(row):
+            if key == TRANSPARENT:
+                continue
+            near = [(dx, dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                    if cell(grid, x + dx, y + dy) != TRANSPARENT]
+            if len(near) != 2:
+                continue
+            (ax, ay), (bx, by) = near
+            if ax == bx or ay == by:  # a straight run, not a corner
+                continue
+            if cell(grid, x + ax + bx, y + ay + by) == TRANSPARENT:
+                found.append((x, y))
+                grid[y][x] = TRANSPARENT
+    return found
+
+
+def shadow_open(frame, materials, light):
+    """(edge pixels facing away from the light, those in a ramp's lightest tone).
+
+    With the light at the top left, the right and bottom edges are in shadow: there the outline
+    stays closed, in a dark tone. Only the lit side may lighten or drop its line (craft.md).
+    """
+    lightest = {keys[-1] for keys in materials.values() if len(keys) >= MIN_TONES}
+    away = ((1, 0), (0, 1)) if light == "top-left" else ((-1, 0), (0, 1))
+    edge = opened = 0
+    for y, row in enumerate(frame):
+        for x, key in enumerate(row):
+            if key != TRANSPARENT and any(cell(frame, x + dx, y + dy) == TRANSPARENT for dx, dy in away):
+                edge += 1
+                opened += key in lightest
+    return edge, opened
+
+
+def center(frame):
+    """Mean position of the opaque pixels, or None for an empty frame."""
+    occupied = [(x, y) for y, row in enumerate(frame) for x, k in enumerate(row) if k != TRANSPARENT]
+    if not occupied:
+        return None
+    return (sum(x for x, _ in occupied) / len(occupied), sum(y for _, y in occupied) / len(occupied))
+
+
+def seam_jump(frames):
+    """(largest move of the body's center between neighboring frames, move at the wrap)."""
+    centers = [center(f) for f in frames]
+    if None in centers:
+        return 0.0, 0.0
+    steps = [math.dist(centers[i - 1], centers[i]) for i in range(1, len(centers))]
+    return max(steps), math.dist(centers[-1], centers[0])
+
+
 def base_tone(keys):
     """The base of a ramp listed from dark to light: its middle key."""
     return keys[len(keys) // 2]
@@ -256,6 +386,12 @@ def warnings(data):
     if len(opaque) > MAX_COLORS:
         found.append(f"{len(opaque)} colors; keep {MAX_COLORS} or fewer, sharing tones between ramps")
     used = {k for spec in data["animations"].values() for f in spec["frames"] for row in f for k in row}
+    game = data.get("_game_palette")
+    if game:
+        outside = sorted(k for k in used if palette[k][3] and palette[k][:3] not in game)
+        if outside:
+            found.append(f"colors outside the game palette: {', '.join(f'{k!r} {palette_hex(palette[k])}' for k in outside)}; "
+                         "take the nearest color of the game palette, or add the color there for every sprite")
 
     materials = data.get("materials")
     if not materials:
@@ -281,6 +417,34 @@ def warnings(data):
 
     for anim, spec in data["animations"].items():
         frames = spec["frames"]
+        fps = spec.get("fps")
+        if not spec.get("ticks") and fps and UPDATE_RATE % fps:
+            found.append(f"{anim}: {fps} fps does not divide the {UPDATE_RATE} game updates per second, so frames "
+                         f"stay {sorted(set(frame_ticks(spec)))} updates and the animation stutters; use 4, 5, 6, 10, "
+                         "12 or 15 fps, or give \"ticks\" per frame")
+        if not effect:
+            corners = [(i, x, y) for i, frame in enumerate(frames) for x, y in l_corners(frame)]
+            if corners:
+                found.append(f"{anim}: pixels that double a line (frame, x, y) {corners[:6]}; "
+                             "drop each one so the line stays one pixel thick")
+        if materials and not effect:
+            edge = opened = 0
+            for frame in frames:
+                e, o = shadow_open(frame, materials, data.get("light", "top-left"))
+                edge, opened = edge + e, opened + o
+            if edge and opened / edge > SHADOW_OPEN_SHARE:
+                found.append(f"{anim}: {opened / edge:.0%} of the edge away from the light is the lightest color "
+                             f"of its ramp (over {SHADOW_OPEN_SHARE:.0%}); close the outline there with the "
+                             "material's darkest color")
+        if spec.get("loop", "cycle") == "cycle" and len(frames) >= 3:
+            if character and changed_share(frames[-1], frames[0]) < NEAR_SAME:
+                found.append(f"{anim}: the last frame repeats the first, so the loop holds that pose twice; "
+                             "drop the last frame or make it the step before the first")
+            step, wrap = seam_jump(frames)
+            if wrap > max(SEAM_MIN_JUMP, SEAM_FACTOR * step):
+                found.append(f"{anim}: the body jumps {wrap:.1f} px from the last frame back to the first, "
+                             f"against {step:.1f} px at most between other frames; the loop pops, so make "
+                             "the last frame lead into the first")
         bottoms = set()
         floating, noisy = [], []
         for i, frame in enumerate(frames):
@@ -315,6 +479,11 @@ def warnings(data):
             found.append(f"{anim}[0] is {score:.0%} mirror-symmetric; turn it to a 3/4 view or shift the "
                          "weight so the pose has a line of action")
     return found
+
+
+def palette_hex(color):
+    """'#rrggbb' of an RGBA tuple."""
+    return "#" + "".join(f"{c:02x}" for c in color[:3])
 
 
 # ---------------------------------------------------------------- pivot and mirroring
@@ -411,8 +580,59 @@ def sheet(anims, palette, size, scale, background, gap):
     return png_bytes(pixels, columns * cell_w, len(anims) * cell_h)
 
 
-def render(data, out, scale, background):
-    """Write one PNG per frame at 1x, the 1x sheet, and scaled color, silhouette and gray sheets.
+def blend(color, under, amount):
+    """`amount` of `color` over the opaque `under`."""
+    return tuple(round(c * amount + u * (1 - amount)) for c, u in zip(color[:3], under[:3])) + (255,)
+
+
+def display_sheet(anims, palette, size, scale, background):
+    """The color sheet at the game's display scale, three times: over the game's background,
+    a light one and a dark one, stacked from top to bottom."""
+    width, height = size
+    columns = max(len(spec["frames"]) for _, spec in anims)
+    cell_w, cell_h = width * scale + scale, height * scale + scale
+    block_h = len(anims) * cell_h
+    pixels = []
+    for bg in (background, LIGHT_BACKGROUND, DARK_BACKGROUND):
+        block = [[bg] * (columns * cell_w) for _ in range(block_h)]
+        for r, (_, spec) in enumerate(anims):
+            for c, frame in enumerate(spec["frames"]):
+                for y, row in enumerate(frame_pixels(frame, palette, scale, bg)):
+                    block[r * cell_h + y][c * cell_w:c * cell_w + len(row)] = row
+        pixels += block
+    return png_bytes(pixels, columns * cell_w, len(pixels))
+
+
+def onion_sheet(anims, palette, size, scale, background):
+    """Each frame over a tinted ghost of the frame shown before it (the last one before the
+    first in a cycle), so the spacing of the motion can be judged in a still image."""
+    width, height = size
+    columns = max(len(spec["frames"]) for _, spec in anims)
+    cell_w, cell_h = width * scale + scale, height * scale + scale
+    ghost_color = blend(ONION_TINT, background, ONION_STRENGTH)
+    pixels = [[background] * (columns * cell_w) for _ in range(len(anims) * cell_h)]
+    for r, (_, spec) in enumerate(anims):
+        frames = spec["frames"]
+        for c, frame in enumerate(frames):
+            before = frames[c - 1] if c or (spec.get("loop", "cycle") == "cycle" and len(frames) > 1) else None
+            for y in range(height):
+                for x in range(width):
+                    key = frame[y][x]
+                    if palette[key][3]:
+                        color = palette[key]
+                    elif before is not None and palette[before[y][x]][3]:
+                        color = ghost_color
+                    else:
+                        continue
+                    for sy in range(scale):
+                        row = pixels[r * cell_h + y * scale + sy]
+                        row[c * cell_w + x * scale:c * cell_w + (x + 1) * scale] = [color] * scale
+    return png_bytes(pixels, columns * cell_w, len(anims) * cell_h)
+
+
+def render(data, out, scale, background, display_scale=2):
+    """Write one PNG per frame at 1x, the 1x sheet, scaled color, silhouette, gray and onion
+    sheets, and the display sheet at the game's own scale over three backgrounds.
 
     The 1x sheet has a 1 px transparent gap after every cell: frame (row r, column c) starts at
     (c * (width + 1), r * (height + 1)). The scaled sheets use a gap of `scale` pixels.
@@ -440,7 +660,80 @@ def render(data, out, scale, background):
         path = out / f"{name}_{suffix}.png"
         path.write_bytes(sheet(anims, colors, size, sheet_scale, bg, gap))
         written.append(path)
+    extra = ((f"onion_x{scale}", onion_sheet(anims, palette, size, scale, background)),
+             (f"display_x{display_scale}", display_sheet(anims, palette, size, display_scale, background)))
+    for suffix, body in extra:
+        path = out / f"{name}_{suffix}.png"
+        path.write_bytes(body)
+        written.append(path)
     return written
+
+
+# ---------------------------------------------------------------- cast lineup
+
+def lineup_frame(data, animation):
+    """The first frame of `animation`, or of the first animation when the sprite has none by that name."""
+    spec = data["animations"].get(animation) or next(iter(data["animations"].values()))
+    return spec["frames"][0]
+
+
+def visible_height(frame):
+    """Rows from the highest to the lowest opaque pixel."""
+    rows = [y for y, row in enumerate(frame) if row.strip(TRANSPARENT)]
+    return rows[-1] - rows[0] + 1 if rows else 0
+
+
+def lineup_report(sprites_data, animation):
+    """Lines with each sprite's role and visible height, then warnings about the cast:
+    a mob taller than the hero, a boss under BOSS_MIN times the hero, different game palettes."""
+    lines, found = [], []
+    heights = []
+    for data in sprites_data:
+        h = visible_height(lineup_frame(data, animation))
+        heights.append((data.get("role"), h, data["name"]))
+        lines.append(f"{data['name']}: role {data.get('role') or 'not set'}, {h} px tall")
+    heroes = [h for role, h, _ in heights if role == "hero"]
+    if heroes:
+        hero = max(heroes)
+        for role, h, name in heights:
+            if role == "mob" and h > hero:
+                found.append(f"{name} is a mob {h} px tall, taller than the hero ({hero} px); "
+                             "make it no taller unless the plan says so")
+            if role == "boss" and h < BOSS_MIN * hero:
+                found.append(f"{name} is a boss only {h / hero:.1f} times the hero's height; "
+                             f"make it at least {BOSS_MIN:g} times ({math.ceil(BOSS_MIN * hero)} px)")
+    elif any(role for role, _, _ in heights):
+        found.append("no sprite has role \"hero\", so the heights are not compared")
+    shared = {data.get("game_palette") for data in sprites_data}
+    if len(shared) > 1:
+        found.append("the sprites name different game palettes (or some none); give every sprite the same one")
+    return lines, found
+
+
+def lineup(sprites_data, out, scale, background, animation="idle", gap=4):
+    """Draw each sprite's first frame side by side with every pivot on one ground row, at the
+    display scale over the game's background, and a ground line one pixel under the pivots."""
+    frames = [lineup_frame(d, animation) for d in sprites_data]
+    above = max(d["pivot"][1] for d in sprites_data)
+    below = max(d["size"][1] - 1 - d["pivot"][1] for d in sprites_data)
+    height = (above + below + 1 + 2 + gap) * scale
+    width = (sum(d["size"][0] for d in sprites_data) + gap * (len(sprites_data) + 1)) * scale
+    ground = blend(LIGHT_BACKGROUND, background, 0.35)
+    pixels = [[background] * width for _ in range(height)]
+    ground_y = (gap + above + 1) * scale
+    for y in range(ground_y, ground_y + scale):
+        pixels[y] = [ground] * width
+    left = gap
+    for data, frame in zip(sprites_data, frames):
+        top = gap + above - data["pivot"][1]
+        for y, row in enumerate(frame_pixels(frame, data["_palette"], scale)):
+            for x, color in enumerate(row):
+                if color[3]:
+                    pixels[top * scale + y][left * scale + x] = color
+        left += data["size"][0] + gap
+    Path(out).parent.mkdir(parents=True, exist_ok=True)
+    Path(out).write_bytes(png_bytes(pixels, width, height))
+    return Path(out)
 
 
 def main(argv=None):
@@ -448,17 +741,36 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="command", required=True)
     check = sub.add_parser("check")
     check.add_argument("sprite")
+    check.add_argument("--palette", help="game palette JSON; overrides the sprite's \"game_palette\"")
     rend = sub.add_parser("render")
     rend.add_argument("sprite")
     rend.add_argument("--out", required=True)
     rend.add_argument("--scale", type=int, default=8)
+    rend.add_argument("--display-scale", type=int, default=2, help="the scale the game draws the sprite at")
     rend.add_argument("--background", default="#3a3a3a")
+    rend.add_argument("--palette", help="game palette JSON; overrides the sprite's \"game_palette\"")
     piv = sub.add_parser("pivot")
     piv.add_argument("sprite")
     piv.add_argument("--scale", type=int, default=1)
+    line = sub.add_parser("lineup")
+    line.add_argument("sprites", nargs="+")
+    line.add_argument("--out", required=True)
+    line.add_argument("--scale", type=int, default=2, help="the scale the game draws the sprites at")
+    line.add_argument("--background", default="#3a3a3a")
+    line.add_argument("--animation", default="idle", help="animation whose first frame is shown")
     args = parser.parse_args(argv)
     try:
+        if args.command == "lineup":
+            cast = [load(path) for path in args.sprites]
+            lines, found = lineup_report(cast, args.animation)
+            print("\n".join(lines))
+            for text in found:
+                print(f"warning: {text}")
+            print(lineup(cast, args.out, args.scale, parse_color(args.background), args.animation))
+            return 0
         data = load(args.sprite)
+        if getattr(args, "palette", None):
+            data["_game_palette"] = load_game_palette(args.palette)
     except (SpriteError, json.JSONDecodeError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
@@ -468,7 +780,7 @@ def main(argv=None):
     for line in warnings(data):
         print(f"warning: {line}")
     if args.command == "render":
-        for path in render(data, args.out, args.scale, parse_color(args.background)):
+        for path in render(data, args.out, args.scale, parse_color(args.background), args.display_scale):
             print(path)
     else:
         print("ok")

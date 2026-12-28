@@ -1,6 +1,6 @@
 ---
 name: design-2d-sprites
-description: Design and draw original 2D pixel-art sprites and animations as text grids rendered to PNG, with sizes and frame counts inferred from the game or platform instead of asked, and with an illustrator's craft (fixed light, 3-tone ramps, selective outline, gesture in 3/4 view). Use when the user wants a character, enemy, item or tile sprite, a sprite sheet or an animation, even when they describe it only by referencing an existing character ("a gothic fairy like Tinker Bell").
+description: Design and draw original 2D pixel-art sprites and animations as text grids rendered to PNG, with sizes and frame counts inferred from the game or platform instead of asked, and with an illustrator's craft (fixed light, 3-tone ramps, selective outline, gesture in 3/4 view), an approved base frame per character before any animation, and one palette and one ground line for a whole cast. Use when the user wants a character, enemy, item or tile sprite, a sprite sheet or an animation, even when they describe it only by referencing an existing character ("a gothic fairy like Tinker Bell").
 ---
 
 # Design 2D sprites
@@ -28,7 +28,8 @@ Talk in the user's language.
    including the style question (skipped when an approved art plan fixed the style, as in
    step 1), in the same message as the table. When the user references
    an existing character, translate it as that file says and show the translated sheet for
-   confirmation before drawing.
+   confirmation before drawing. When the game has more than one sprite, or will, set up the
+   game palette and the roles first, with [references/cast.md](references/cast.md).
 3. **Draw the base frame in the illustrator's order** from [references/craft.md](references/craft.md):
    silhouette and line of action first, in 3/4 view; then values; then color, with one fixed
    light, a 3-tone ramp per material and an outline from each material's darkest tone.
@@ -36,13 +37,22 @@ Talk in the user's language.
    scaled sheet, the silhouette and the gray view. Check the list in "Review" and the
    warnings. Fix and render again, at most 3 rounds; then show the result and say what still
    looks off.
-5. **Build the frames from parts.** At any size, write a small script that defines the parts
+5. **Approve the base frame.** Show the base frame at the game's scale over the three
+   backgrounds (`_display_x<N>.png`), with the silhouette and the gray view, and, when other
+   sprites of the game exist, the `lineup` beside them (cast.md). Wait for the user's yes before
+   any animation: every frame is built from this one, so a change to the face, the build or the
+   colors after this point is redone in every frame. Inside a pipeline whose plan is already
+   approved (such as `refine-art-monogame`), add no stop: line up all the base frames, fix what
+   the lineup shows, and put the lineup in that pipeline's report.
+6. **Build the frames from parts.** At any size, write a small script that defines the parts
    (head, body, arm, legs, loose parts such as a scarf or cape) once, places them with an
    offset per frame and writes the frames into the JSON. Change only what moves, and follow
    the animation rules in craft.md (key poses, bob of one pixel, loose parts one frame late).
-   Render the whole sheet and review again. Editing every frame by hand drifts: one run's
+   Render the whole sheet and review again, with the onion view for the spacing of the motion.
+   Give each animation an fps that divides 60, or `ticks` per frame to hold the key poses
+   longer, and a `loop` (sizing.md). Editing every frame by hand drifts: one run's
    derived frames ended up 1 px off the base.
-6. **Deliver** the JSON source, the build script, the PNGs, the sheet and the character sheet.
+7. **Deliver** the JSON source, the build script, the PNGs, the sheet and the character sheet.
    Say how the sheet is laid out (next section). For a game, say where the files go and how
    the engine loads them, and check how it draws: if it uses linear filtering (in MonoGame,
    `SamplerState.LinearClamp` or no sampler in `SpriteBatch.Begin`), tell the user to switch
@@ -60,9 +70,13 @@ Talk in the user's language.
   "facing": "right",
   "palette": {".": "transparent", "o": "#4e3030", "d": "#86584a", "e": "#b88a56", "f": "#e0c07e"},
   "materials": {"coat": "odef"},
+  "role": "hero",
+  "game_palette": "../palette.json",
   "animations": {
     "idle": {"fps": 2, "frames": [["....oooo....", "..."]]},
-    "jump": {"fps": 8, "airborne": true, "frames": []}
+    "walk": {"fps": 10, "loop": "cycle", "frames": []},
+    "hit": {"ticks": [4, 12, 6], "loop": "once", "frames": []},
+    "jump": {"fps": 10, "airborne": true, "frames": []}
   }
 }
 ```
@@ -84,20 +98,34 @@ Talk in the user's language.
 - **`materials`:** each main material's ramp from dark to light (3 tones, the darkest may be
   its outline). Tones may be shared between ramps.
 - **`airborne`:** allows the feet to leave the baseline; only `kind: character` checks it.
+- **`role`:** `hero`, `mob`, `boss` or `npc`; `lineup` compares the heights by it (cast.md).
+- **`light`:** `top-left` (the default) or `top-right`, the side the light comes from.
+- **`game_palette`:** the path, relative to the sprite file, of the palette every sprite of the
+  game shares (cast.md). `check --palette <file>` gives it from the command line instead.
+- **`fps` or `ticks`:** `ticks` lists how many 60 Hz game updates each frame stays on screen,
+  one number per frame, and replaces `fps`. The game reads them as they are.
+- **`loop`:** `cycle` (the default), `pingpong` or `once`.
 
 A complete example is in `examples/detective.json`.
 
 `python scripts/sprites.py check <file>` validates the file without rendering. Errors stop
-the render. Warnings must be fixed or explained to the user: more than 16 colors, no
-materials, an outline that is all one near-black color, noisy or detached single pixels
-(except for `kind: effect`), a frame identical to the previous one; and, only for `kind: character`, a material showing
-fewer than 3 tones, a first frame that is a mirror image of itself, a frame nearly identical
-to the previous one, feet that move.
+the render. Warnings must be fixed or explained to the user: more than 16 colors, colors
+outside the game palette, no materials, an outline that is all one near-black color, an fps
+that does not divide 60, a loop whose last frame jumps back to the first; and, except for
+`kind: effect`, noisy or detached single pixels, pixels that double a line, an outline left
+open on the side away from the light; a frame identical to the previous one; and, only for
+`kind: character`, a material showing fewer than 3 tones, a first frame that is a mirror image
+of itself, a frame nearly identical to the previous one, a last frame that repeats the first,
+feet that move. Quote each warning as the script printed it; never say the check passed when
+it printed one.
 
 ## Sheet layout
 
-`render` writes one PNG per frame at 1x and four sheets: `<name>_sheet.png` (1x), and at the
-chosen scale `_sheet_x8`, `_silhouette_x8` and `_gray_x8`. Each sheet has one row per
+`render` writes one PNG per frame at 1x and six sheets: `<name>_sheet.png` (1x); at the
+chosen scale `_sheet_x8`, `_silhouette_x8`, `_gray_x8` and `_onion_x8` (each frame over a
+tinted ghost of the one before it); and `_display_x2` at the game's own scale
+(`--display-scale`), over the game's background, a light and a dark one, top to bottom. The
+last two are for review, not for the game. Each sheet has one row per
 animation, in the JSON's order, and one column per frame. The 1x sheet has a 1 px transparent
 gap after every cell: the frame in row `r`, column `c` starts at `(c * (width + 1), r * (height + 1))`
 and is `width` x `height`. Tell the user this, because most importers assume cells without a
@@ -116,7 +144,12 @@ load the per-frame PNGs.
 - **Craft:** one light direction in every frame, 3 tones per material, outline by material,
   3/4 view with a line of action, no orphan pixels (craft.md).
 - **Baseline:** the feet stay on the same row in every grounded frame.
-- **Contrast:** the sprite reads over the game's background color (`--background`).
+- **Contrast and real size:** in `_display_x<N>`, the sprite reads at the size the player sees,
+  over the game's background (`--background`), a light and a dark one.
+- **Motion:** in the onion view, the moving parts travel a similar distance from frame to
+  frame, and the last frame leads into the first.
+- **Cast:** in the `lineup`, every sprite stands on one ground line and looks like part of the
+  same game: the same light, outline and pixel size, a mob no taller than the hero (cast.md).
 - **Consistency:** head size, eyes and colors stay the same across frames; only moving
   parts change.
 - **Originality:** nothing that identifies a character from another work (see the sheet).
@@ -129,6 +162,14 @@ load the per-frame PNGs.
   looking; say honestly what still looks off after the 3 rounds.
 - If the agent cannot open images, say that the visual review is left to the user and send
   the scaled sheet, the silhouette and the gray view.
+
+## Origin of some ideas
+
+The approved base frame, the cast lineup with one game palette, the review at the real scale
+over several backgrounds with an onion view, the doubled-line and loop checks and the timing
+in 60 Hz ticks adapt ideas from Agent Sprite Forge
+(https://github.com/0x0funky/agent-sprite-forge, MIT). They are written here from scratch:
+no text or code was copied.
 
 ## Lessons learned
 

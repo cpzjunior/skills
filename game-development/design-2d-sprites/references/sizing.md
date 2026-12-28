@@ -43,7 +43,30 @@ Start from the mechanics: each player-visible state needs an animation, and noth
 | Wins or celebrates | win | 2 to 4 |
 | Top-down movement in 4 directions | walk per direction | 4 each; draw left, mirror for right |
 
-Fps: idle 2 to 4, walk 8, run 12, action 12.
+Fps: idle 2 to 4, walk 10, run 12, action 12. MonoGame updates 60 times per second, so use
+an fps that divides 60 (2, 3, 4, 5, 6, 10, 12, 15, 20, 30): at 8 fps a frame stays 7 or 8
+updates and the walk stutters, which the check warns about. To hold a key pose longer, give
+the animation `ticks`, the updates each frame stays on screen:
+
+| Ticks | Time | Same as |
+|---|---|---|
+| 4 | 67 ms | 15 fps |
+| 5 | 83 ms | 12 fps |
+| 6 | 100 ms | 10 fps |
+| 12 | 200 ms | 5 fps |
+
+An attack of wind-up, hit and recovery could be `"ticks": [8, 4, 10]`: a held wind-up the
+player can read, a fast hit and a slow return. Mark actions that play once with
+`"loop": "once"`.
+
+## Heights across a cast
+
+Size each sprite against the hero, because the player reads danger and importance by size.
+A common enemy (`"role": "mob"`) is no taller than the hero unless the game is about big
+enemies; a boss is at least 1.5 times the hero's height, often 2; an npc is about the
+hero's height. Each character keeps its own build in heads (character-sheet.md): a short
+enemy is a different design, not the hero shrunk. `lineup` checks these heights
+([cast.md](cast.md)).
 
 An object that turns freely, such as a boat or a car seen from above, either has its headings
 drawn one by one (8 headings, `kind: object`) or is one sprite rotated in real time. Draw the
@@ -64,4 +87,4 @@ the movement direction with `index = ((int)MathF.Round(MathF.Atan2(-dy, dx) / (M
 |---|---|---|
 | Size | 20x20, shown 2x | 40 px cells at 1280x720 |
 | Animations | idle 2, walk 4, caught 3 | mechanics: maze movement, being caught |
-| Palette | 6 colors + outline | reads at 1x |
+| Palette | 6 colors + outline, from the game palette | reads at 1x, matches the rest of the cast |

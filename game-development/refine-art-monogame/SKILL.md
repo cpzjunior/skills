@@ -32,8 +32,11 @@ direction is the user's taste, not a fact the agent can check.
 4. **Redraw the sprites** with `design-2d-sprites`, following its workflow: it infers size and
    frames from the game, which this skill passes on (virtual resolution, cell or collider
    sizes, mechanics, background color, the approved palette). The approved plan is that
-   skill's confirmation of size, frames and style; do not ask again. Draw the palette once
-   as the approved ramps and reuse it in every sprite and in the UI.
+   skill's confirmation of size, frames and style; do not ask again. Write the approved
+   palette once as the game palette file (`art/palette.json`, as that skill's
+   `references/cast.md` describes) and point every sprite at it, and reuse it in the UI.
+   Give each sprite its role, line up all the base frames with `sprites.py lineup` before
+   animating them, fix what the lineup shows, and put the lineup in the report.
 5. **Apply in the game** with [references/monogame-art.md](references/monogame-art.md):
    textures and fonts through the Content Pipeline, point sampling, integer scale, the same
    palette in themes and UI. Keep colliders, speeds and timings in `Core/` as they are; art

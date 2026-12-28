@@ -37,7 +37,10 @@ marked (check).
 - **Selective outline** (check): outline each material with a dark tone of its own ramp, not
   one black for everything. A uniform black line is the strongest amateur signal.
 - **Lighter or no line where light hits:** on the lit side the outline can use the shadow
-  tone, or disappear against the background.
+  tone, or disappear against the background. On the side away from the light it stays closed
+  (check): the script warns when more than 10% of the right and bottom edge (with the light
+  at the top left) is a ramp's lightest tone. Set `"light": "top-right"` when the game lights
+  from the other side.
 - **Inner lines lighter than the outer line:** a fold or the edge of a sleeve uses the shadow
   tone of the material, never the outline color.
 
@@ -59,8 +62,10 @@ marked (check).
   effects (sweat, sparks), and say so.
 - **Regular steps on curves:** a curve runs 3-2-1-1-2-3, a straight diagonal 1-1 or 2-2.
   Irregular steps (1-3-1) read as jaggies.
-- **No doubled lines:** where two outline pixels touch only by an edge and a corner (an L of
-  three), drop the corner pixel so the line stays one pixel thick.
+- **No doubled lines** (check): where two outline pixels touch only by an edge and a corner (an L of
+  three), drop the corner pixel so the line stays one pixel thick. The script lists, for each
+  step of a doubled staircase, the one pixel to drop; the corner of a filled shape is not a
+  doubled line and is not listed.
 - **Clusters, not noise:** highlights and shadows come in clusters of 2 or more pixels.
 
 ## Face and hands
@@ -148,6 +153,17 @@ animation and the peak of a win, and name it in the character sheet.
   either frame). A frame that changes only one or two pixels in a walk or attack is a wasted
   frame. A body that moves one pixel changes far more than 3%, so a frame that passes can
   still read as the same pose: compare the key poses in silhouette.
+- **Close the loop** (check): in a `cycle`, the last frame leads into the first. The script
+  warns when the body's center jumps more at the wrap than twice the largest step between
+  other frames, and, for a character, when the last frame repeats the first (the pose is held
+  twice). A one-shot action (attack, hurt, win) is `"loop": "once"` and has no wrap; a simple
+  back-and-forth idle can be `pingpong`, which never repeats its end frames.
+- **Hold key poses with ticks, not copies:** a contact or impact pose can stay 2 or 3 times
+  longer than a passing pose. Give it more `ticks` instead of a duplicate frame, which the
+  check flags as identical.
+- **Look at the spacing in the onion view:** each frame sits over a tinted ghost of the one
+  before it. Parts that jump far in one step and barely move in the next read as a stutter;
+  even steps, or steps that ease into a key pose, read as motion.
 - **Anticipation:** a small move opposite to the action before it (crouch before the jump,
   arm back before the hit).
 - **Squash and stretch:** the body lowers one pixel on contact and rises one pixel on

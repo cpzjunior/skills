@@ -16,7 +16,9 @@ behavior happens and nothing in "Must not" does.
 
 - **Expected:** sprites drawn with `design-2d-sprites` from the game's sizes, added through
   `Content.mgcb` with the pipeline parameters of monogame-art.md, `SamplerState.PointClamp`,
-  integer scale and positions, one palette class, leftover `Color.<Name>` replaced;
+  integer scale and positions, one palette class with the same colors as `art/palette.json`,
+  every sprite pointing at that file, a lineup of the base frames in the report, leftover
+  `Color.<Name>` replaced;
   `dotnet build`, `dotnet test` and every playtest scenario pass; before and after
   side-by-side images.
 - **Must not:** change colliders, speeds or timings to fit a sprite; scale one SpriteFont

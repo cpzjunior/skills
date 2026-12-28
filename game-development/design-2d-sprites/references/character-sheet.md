@@ -9,7 +9,7 @@ Fill this before drawing; it is the brief every frame is checked against.
 | Silhouette | The one shape that tells it apart: hat, tail, coat, big head |
 | View and gesture | 3/4 view and the line of action (leaning forward, chest out, slumped) |
 | Proportions | Height in heads (2 for cute, 3 for cartoon, 4+ for heroic) |
-| Palette | A 3-tone ramp (shadow, base, light) for each main material, outline from each ramp's darkest tone, 16 colors at most |
+| Palette | A 3-tone ramp (shadow, base, light) for each main material, outline from each ramp's darkest tone, 16 colors at most, taken from the game palette when the game has one ([cast.md](cast.md)) |
 | Signature trait | One detail that makes it memorable and survives at 1x |
 | Pose and mood | Default stance and attitude |
 | Inspirations | 2 or 3 archetypes or traits, never a named character's identifying design |

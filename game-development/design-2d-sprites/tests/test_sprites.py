@@ -1,5 +1,7 @@
 """Run from the skill folder: python -m unittest discover -s tests"""
 
+import contextlib
+import io
 import json
 import struct
 import sys
@@ -341,7 +343,20 @@ class RenderTests(unittest.TestCase):
             for view in ("sheet", "sheet_x4", "silhouette_x4", "gray_x4"):
                 self.assertIn(f"detective_{view}.png", names)
             frames = sum(len(s["frames"]) for s in data["animations"].values())
-            self.assertEqual(len(names), frames + 4)
+            self.assertIn("detective_onion_x4.png", names)
+            self.assertIn("detective_display_x2.png", names)
+            self.assertEqual(len(names), frames + 6)
+
+    def test_display_sheet_repeats_the_sheet_over_three_backgrounds(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = sprites.load(ROOT / "examples" / "detective.json")
+            sprites.render(data, tmp, 4, (58, 58, 58, 255), display_scale=3)
+            png = (Path(tmp) / "detective_display_x3.png").read_bytes()
+            width, height = struct.unpack(">II", png[16:24])
+            w, h = data["size"]
+            columns = max(len(s["frames"]) for s in data["animations"].values())
+            self.assertEqual(width, columns * (w + 1) * 3)
+            self.assertEqual(height, 3 * len(data["animations"]) * (h + 1) * 3)
 
     def test_one_x_sheet_has_one_pixel_gap(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -362,6 +377,201 @@ class RenderTests(unittest.TestCase):
         self.assertLess(palette["a"][0], palette["b"][0])
         self.assertLess(palette["b"][0], palette["c"][0])
         self.assertTrue(all(v[0] == v[1] == v[2] for v in palette.values()))
+
+
+def png_rows(png):
+    """RGBA rows of a PNG written by sprites.png_bytes (filter 0, one IDAT)."""
+    width, height = struct.unpack(">II", png[16:24])
+    start = png.index(b"IDAT") + 4
+    length = struct.unpack(">I", png[start - 8:start - 4])[0]
+    raw = zlib.decompress(png[start:start + length])
+    stride = 1 + width * 4
+    return [[tuple(raw[y * stride + 1 + x * 4:y * stride + 5 + x * 4]) for x in range(width)]
+            for y in range(height)]
+
+
+class TimingTests(unittest.TestCase):
+    def test_fps_that_does_not_divide_sixty_warns(self):
+        found = warns(sprite([["..", "oo"], ["..", "ab"]], fps=8), "does not divide")
+        self.assertEqual(len(found), 1)
+        self.assertIn("[7, 8]", found[0])
+
+    def test_fps_that_divides_sixty_does_not_warn(self):
+        for fps in (2, 4, 5, 6, 10, 12, 15):
+            self.assertFalse(warns(sprite([["..", "oo"], ["..", "ab"]], fps=fps), "does not divide"))
+
+    def test_ticks_replace_the_fps(self):
+        data = sprite([["..", "oo"], ["..", "ab"]], fps=8, ticks=[9, 5])
+        self.assertFalse(warns(data, "does not divide"))
+        self.assertEqual(sprites.frame_ticks(loaded(data)["animations"]["idle"]), [9, 5])
+
+    def test_frame_ticks_spread_the_fps_over_sixty_updates(self):
+        spec = {"fps": 8, "frames": [[]] * 4}
+        self.assertEqual(sum(sprites.frame_ticks(spec)), 30)
+        self.assertEqual(sprites.frame_ticks({"fps": 10, "frames": [[]] * 3}), [6, 6, 6])
+
+    def test_ticks_need_one_positive_number_per_frame(self):
+        for ticks in ([6], [6, 0], [6, 2.5], [6, True]):
+            with self.assertRaisesRegex(sprites.SpriteError, "ticks"):
+                loaded(sprite([["..", "oo"], ["..", "ab"]], ticks=ticks))
+
+    def test_unknown_loop_is_an_error(self):
+        with self.assertRaisesRegex(sprites.SpriteError, "loop"):
+            loaded(sprite([["..", "oo"]], loop="forever"))
+
+
+SEAM = [["o...", "o..."], [".o..", ".o.."], ["..o.", "..o."], ["...o", "...o"]]
+
+
+class LoopTests(unittest.TestCase):
+    def test_last_frame_that_repeats_the_first_warns(self):
+        frames = [["oa..", "oa.."], [".oa.", ".oa."], ["oa..", "oa.."]]
+        self.assertTrue(warns(sprite(frames, airborne=True), "holds that pose twice"))
+
+    def test_jump_at_the_wrap_warns(self):
+        self.assertTrue(warns(sprite(SEAM * 1), "loop pops"))
+
+    def test_steady_cycle_does_not_pop(self):
+        frames = [["o...", "o..."], [".o..", ".o.."], ["o...", "o..."], [".o..", ".o.."]]
+        self.assertFalse(warns(sprite(frames), "loop pops"))
+
+    def test_pingpong_and_once_have_no_wrap(self):
+        for loop in ("pingpong", "once"):
+            self.assertFalse(warns(sprite(SEAM, loop=loop), "loop pops"))
+
+    def test_seam_jump_measures_the_center(self):
+        step, wrap = sprites.seam_jump(SEAM)
+        self.assertAlmostEqual(step, 1.0)
+        self.assertAlmostEqual(wrap, 3.0)
+
+
+class LineTests(unittest.TestCase):
+    def test_pixel_that_doubles_a_line_warns(self):
+        self.assertEqual(sprites.l_corners(["o..", "oo.", ".oo"]), [(0, 1), (1, 2)])
+        self.assertTrue(warns(sprite([["o..", "oo.", ".oo"]]), "double a line"))
+
+    def test_clean_diagonal_and_solid_block_do_not_warn(self):
+        self.assertEqual(sprites.l_corners(["o..", ".o.", "..o"]), [])
+        self.assertEqual(sprites.l_corners(["oo", "oo"]), [])
+
+    def test_corner_around_a_filled_shape_is_not_a_doubled_line(self):
+        self.assertEqual(sprites.l_corners(["ooo", "oao", "ooo"]), [])
+
+    def test_effect_skips_the_doubled_line_check(self):
+        data = {**sprite([["o..", "oo.", ".oo"]]), "kind": "effect"}
+        self.assertFalse(warns(data, "double a line"))
+
+    def test_lightest_tone_on_the_shadow_side_warns(self):
+        frames = [["aaac", "abbc", "abbc", "cccc"]]
+        self.assertTrue(warns(sprite(frames, materials={"m": "abc"}), "away from the light"))
+
+    def test_dark_shadow_side_and_light_lit_side_pass(self):
+        frames = [["ccca", "cbba", "cbba", "aaaa"]]
+        self.assertFalse(warns(sprite(frames, materials={"m": "abc"}), "away from the light"))
+
+    def test_light_from_the_top_right_flips_the_shadow_side(self):
+        frames = [["ccca", "cbba", "cbba", "aaaa"]]
+        data = {**sprite(frames, materials={"m": "abc"}), "light": "top-right"}
+        self.assertTrue(warns(data, "away from the light"))
+
+    def test_unknown_light_is_an_error(self):
+        with self.assertRaisesRegex(sprites.SpriteError, "light"):
+            loaded({**sprite([["oo"]]), "light": "bottom"})
+
+
+class GamePaletteTests(unittest.TestCase):
+    def test_color_outside_the_game_palette_warns(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "palette.json").write_text(json.dumps(["#000000", "#402020"]), encoding="utf-8")
+            data = sprites.load(write(tmp, {**sprite([["oa", "ab"]]), "game_palette": "palette.json"}))
+            found = [w for w in sprites.warnings(data) if "game palette" in w]
+        self.assertEqual(len(found), 1)
+        self.assertIn("'b' #806040", found[0])
+        self.assertNotIn("'a'", found[0])
+
+    def test_named_colors_form_is_accepted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, "palette.json")
+            path.write_text(json.dumps({"colors": {"ink": "#000000", "wood": "#402020"}}), encoding="utf-8")
+            self.assertEqual(sprites.load_game_palette(path), {(0, 0, 0), (64, 32, 32)})
+
+    def test_missing_or_empty_game_palette_is_an_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(sprites.SpriteError, "game palette"):
+                sprites.load_game_palette(Path(tmp, "none.json"))
+            Path(tmp, "empty.json").write_text("[]", encoding="utf-8")
+            with self.assertRaisesRegex(sprites.SpriteError, "game palette"):
+                sprites.load_game_palette(Path(tmp, "empty.json"))
+
+    def test_check_takes_the_game_palette_from_the_command_line(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "palette.json").write_text(json.dumps(["#000000"]), encoding="utf-8")
+            path = write(tmp, sprite([["oa", "ab"]]))
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(sprites.main(["check", str(path), "--palette", str(Path(tmp, "palette.json"))]), 0)
+        self.assertIn("outside the game palette", out.getvalue())
+
+
+def cast_member(name, role, height, width=4):
+    rows = ["o" * width] * height
+    return {"name": name, "role": role, "size": [width, height], "palette": PALETTE,
+            "materials": {"m": "abc"}, "animations": {"idle": {"frames": [rows]}}}
+
+
+class LineupTests(unittest.TestCase):
+    def cast(self, *members):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = []
+            for m in members:
+                path = Path(tmp) / f"{m['name']}.json"
+                path.write_text(json.dumps(m), encoding="utf-8")
+                out.append(sprites.load(path))
+            return out
+
+    def test_mob_taller_than_the_hero_warns(self):
+        _, found = sprites.lineup_report(self.cast(cast_member("hero", "hero", 8), cast_member("rat", "mob", 9)), "idle")
+        self.assertTrue(any("taller than the hero" in w for w in found))
+
+    def test_small_boss_warns_and_big_boss_passes(self):
+        hero = cast_member("hero", "hero", 8)
+        _, found = sprites.lineup_report(self.cast(hero, cast_member("king", "boss", 10)), "idle")
+        self.assertTrue(any("boss only" in w for w in found))
+        _, found = sprites.lineup_report(self.cast(hero, cast_member("king", "boss", 12)), "idle")
+        self.assertFalse(any("boss" in w for w in found))
+
+    def test_cast_without_a_hero_says_heights_are_not_compared(self):
+        _, found = sprites.lineup_report(self.cast(cast_member("rat", "mob", 9)), "idle")
+        self.assertTrue(any("not compared" in w for w in found))
+
+    def test_unknown_role_is_an_error(self):
+        with self.assertRaisesRegex(sprites.SpriteError, "role"):
+            self.cast(cast_member("x", "villain", 4))
+
+    def test_lineup_puts_every_pivot_on_one_ground_row(self):
+        cast = self.cast(cast_member("hero", "hero", 8), cast_member("rat", "mob", 4))
+        with tempfile.TemporaryDirectory() as tmp:
+            rows = png_rows(sprites.lineup(cast, Path(tmp) / "l.png", 1, (58, 58, 58, 255), gap=2).read_bytes())
+        bottoms = []
+        for x0 in (2, 2 + 4 + 2):
+            column = [y for y, row in enumerate(rows) if row[x0] == (0, 0, 0, 255)]
+            bottoms.append(max(column))
+        self.assertEqual(bottoms[0], bottoms[1])
+        self.assertNotEqual(rows[bottoms[0] + 1][0], (58, 58, 58, 255))  # the ground line under the pivots
+
+    def test_lineup_command_prints_heights(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = []
+            for m in (cast_member("hero", "hero", 8), cast_member("rat", "mob", 4)):
+                path = Path(tmp) / f"{m['name']}.json"
+                path.write_text(json.dumps(m), encoding="utf-8")
+                paths.append(str(path))
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = sprites.main(["lineup", *paths, "--out", str(Path(tmp) / "l.png")])
+            self.assertEqual(code, 0)
+            self.assertTrue(Path(tmp, "l.png").exists())
+        self.assertIn("hero: role hero, 8 px tall", out.getvalue())
 
 
 if __name__ == "__main__":

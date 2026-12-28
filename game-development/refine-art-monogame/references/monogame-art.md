@@ -26,8 +26,11 @@ palette. Load once in `LoadContent` with `Content.Load<Texture2D>("Sprites/hero_
 
 The 1x sheet of design-2d-sprites has a 1 px gap after each cell: the frame in row `r`,
 column `c` is `new Rectangle(c * (w + 1), r * (h + 1), w, h)`. Keep these rectangles in one
-place (a small `SpriteSheet` class or a table in `Rendering/`), with the fps of each
-animation from the sprite JSON.
+place (a small `SpriteSheet` class or a table in `Rendering/`), with each frame's duration
+from the sprite JSON: its `ticks` when the animation has them, which count `Update` calls at
+the fixed 60 Hz step, or else `60 / fps` updates, and the animation's `loop` (`cycle`,
+`pingpong` or `once`). Count updates in `Update`, not elapsed milliseconds, so every frame
+stays on screen for whole updates.
 
 ## Drawing pixel art
 
@@ -71,7 +74,8 @@ with `"window": [1920, 1080]` saves `window-<update>.png` with the letterbox and
 ## Palette in code
 
 Keep the approved palette in one static class (`Rendering/Palette.cs`) with named colors
-from the ramps, and build the themes from it. Search for leftover `Color.<Name>` and
+from the ramps, with the same names and values as the game palette file `art/palette.json`
+that the sprites check against, and build the themes from it. Search for leftover `Color.<Name>` and
 `new Color(` in `Scenes/`, `UI/` and `Rendering/` and replace them, because a single default
 color left in a menu undoes the palette. Two stay: `Color.White` as the neutral tint of
 `SpriteBatch.Draw`, and `Color.Black` for the letterbox bars outside the virtual screen.
