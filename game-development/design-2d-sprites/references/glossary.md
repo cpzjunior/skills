@@ -198,7 +198,7 @@ spacing problem, so check spacing by comparing consecutive frames over each othe
 - **Walk positions:** contact (both feet on the ground, the stride at its widest), down (the
   body lowest, weight on the front foot), passing (one leg passes the other, the body back up)
   and up (the body highest, pushing off). A 4-frame walk uses contact and passing for each leg.
-- **Cycle, ping-pong, one-shot:** the three loops (`"loop"`, SKILL.md "Sprite file").
+- **Cycle, ping-pong, one-shot:** the three loops (`"loop"`, sprite-file.md).
 
 ## Effects (`kind: effect`)
 

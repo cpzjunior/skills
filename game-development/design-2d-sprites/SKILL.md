@@ -5,6 +5,9 @@ description: Design and draw original 2D pixel-art sprites and animations as tex
 
 # Design 2D sprites
 
+Read this whole file, then [references/lessons-learned.md](references/lessons-learned.md),
+before you start: the lessons make sense only after the rest.
+
 Agents draw sprites badly because they write coordinates blind, never look at the result and
 draw like a child: front view, flat colors, black outline around everything. This skill fixes
 that: it infers size and frames instead of asking numbers the user cannot answer, pins the
@@ -67,52 +70,8 @@ Talk in the user's language.
 
 ## Sprite file
 
-```json
-{
-  "name": "detective",
-  "kind": "character",
-  "size": [20, 24],
-  "pivot": [11, 23],
-  "facing": "right",
-  "palette": {".": "transparent", "o": "#4e3030", "d": "#86584a", "e": "#b88a56", "f": "#e0c07e"},
-  "materials": {"coat": "odef"},
-  "role": "hero",
-  "game_palette": "../palette.json",
-  "animations": {
-    "idle": {"fps": 2, "frames": [["....oooo....", "..."]]},
-    "walk": {"fps": 10, "loop": "cycle", "frames": []},
-    "hit": {"ticks": [4, 12, 6], "loop": "once", "frames": []},
-    "jump": {"fps": 10, "airborne": true, "frames": []}
-  }
-}
-```
-
-- **`kind`:** `character` (the default), `object`, `ui` or `effect`. Mark a boat, a tile or a
-  prop as `object`, an icon or a panel as `ui`, and a splash or a spark as `effect`, because the character checks
-  (baseline, symmetry, nearly identical frames, tones per material) fire on them without
-  meaning anything. An `effect` also skips the detached and noisy pixel checks, because its
-  loose drops or sparks are the drawing. Leave it out or use `character` for anything with a
-  body, so those checks stay on.
-- **Grid:** one character per color, `.` is transparent, every row has the same width.
-- **`pivot`:** the index of the pixel between the feet that the game places on the ground,
-  counted from 0 at the top left. Mirroring moves it: in the mirrored frame it is at
-  `width - 1 - x`.
-- **`facing`:** the way the drawn frames look, `right` or `left`. The game mirrors the frames
-  for the other way and must use the mirrored pivot, or the sprite slides sideways at every
-  turn. `python scripts/sprites.py pivot <file> --scale 2` prints the draw offset for both
-  facings.
-- **`materials`:** each main material's ramp from dark to light (3 tones, the darkest may be
-  its outline). Tones may be shared between ramps.
-- **`airborne`:** allows the feet to leave the baseline; only `kind: character` checks it.
-- **`role`:** `hero`, `mob`, `boss` or `npc`; `lineup` compares the heights by it (cast.md).
-- **`light`:** `top-left` (the default) or `top-right`, the side the light comes from.
-- **`game_palette`:** the path, relative to the sprite file, of the palette every sprite of the
-  game shares (cast.md). `check --palette <file>` gives it from the command line instead.
-- **`fps` or `ticks`:** `ticks` lists how many 60 Hz game updates each frame stays on screen,
-  one number per frame, and replaces `fps`. The game reads them as they are.
-- **`loop`:** `cycle` (the default), `pingpong` or `once`.
-
-A complete example is in `examples/detective.json`.
+Write each sprite as the JSON that [references/sprite-file.md](references/sprite-file.md)
+describes: the grid, `pivot`, `facing`, `materials`, `kind`, the animations and their timing.
 
 `python scripts/sprites.py check <file>` validates the file without rendering. Errors stop
 the render. Warnings must be fixed or explained to the user: more than 16 colors, colors
@@ -179,24 +138,8 @@ in 60 Hz ticks adapt ideas from Agent Sprite Forge
 (https://github.com/0x0funky/agent-sprite-forge, MIT). They are written here from scratch:
 no text or code was copied.
 
-## Lessons learned
-
-- Render the silhouette and compare it across frames, because one sprite passed review as a single block whose pose did not read.
-- Treat `pivot` as a pixel index and mirror it as `width - 1 - x`, because a delivered flip offset was 2 px off and made the sprite jump when turning.
-- Build frames from shared parts placed by a script once an animation has more than 4 frames, because all three runs did it and one run's derived frames still drifted 1 px from the base.
-- Say how the sheet is laid out (cell size, gap, row order), because every run had to explain the 1 px gap to the engine.
-- Keep the reference example and the test prompt different, because the test agent copied the example and the translation step went untested.
-- Draw each part by hand as a grid and let the script only place it, because one run computed the shading with a formula, got banded volume and needed 5 rounds.
-- Warn when consecutive frames differ by only a few pixels, because `craft.md` promised that check and fleeing frames that barely changed passed without a warning.
-
 ## Improving this skill
 
-At the end of a task, propose new entries for the `Lessons learned` section: problems that
-cost a fix and could happen again, one line each with the reason. Skip what the skill already
-says. Add them to this file only after the user approves.
-
-When a problem comes back after a lesson already covers it, propose a check in a script or a
-test instead of rewording the lesson, because a second miss shows the text is not enough; say
-so when no check can catch it. For each approved lesson, check whether it also applies to the
-other skills of this domain (the table in `../SKILL.md`) and propose it there too, or say in
-one line why it does not.
+At the end of a task, propose new lessons learned as
+[references/lessons-learned.md](references/lessons-learned.md) says. Add them only after the
+user approves.
