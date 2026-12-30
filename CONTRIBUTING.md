@@ -26,7 +26,10 @@ directly in a pull request, describing the task it covers.
   table.
 * Write for agents: short, direct instructions; explain the reason behind rules; no
   personal paths or machine-specific details.
-* Prefer lessons proven in real projects, and link to them when they are public.
+* Prefer lessons proven in real projects, and link to them when they are public. Each skill
+  keeps its lessons learned in `references/lessons-learned.md`, read after the `SKILL.md` and
+  before starting.
+* Keep `SKILL.md` to what every use needs; move to `references/` what only some uses need.
 * Update the README (in every language) only when adding or renaming a domain; skills are
   listed only in their domain's table.
 

@@ -5,71 +5,18 @@ description: Create or extend a didactic, fully documented 2D game with MonoGame
 
 # Create a didactic MonoGame game
 
+Read this whole file, then [references/lessons-learned.md](references/lessons-learned.md),
+before you start: the lessons make sense only after the rest.
+
 A didactic game is read as much as it is played: every public member is documented, the
 docs explain why each decision was made, and the architecture stays simple enough to
 follow from top to bottom.
 
 ## Games built with this skill
 
-Optional references. If one is close to the new game, read only that one, starting with
-its `README.ai.md`; open chapters and source files only as needed.
-
-- [Air Hockey Pro: The Path to Glory](https://github.com/cpzjunior/air-hockey-pro): top-down air hockey with a career mode.
-  Closest for free 2D movement and fast collisions.
-- [Crappy Bird: Poop Bombing](https://github.com/cpzjunior/crappy-bird): endless side-scrolling flight with bombs, a career and a shop.
-  Closest for gravity, scrolling and generated courses.
-- [Dice Conquest: The High Roller’s War](https://github.com/cpzjunior/dice-conquest): turn-based territory conquest resolved with dice sums.
-  Closest for hex maps, procedural campaigns, exact probabilities and turn-based AI.
-- [Elemental Bombs: Chain Reactions](https://github.com/cpzjunior/elemental-bombs): grid action and puzzle game where
-  elemental explosions mix and trigger chain reactions.
-  Closest for grid movement, destructible arenas, blast planning and enemy behavior.
-- [Extreme Ironing Championship: Flat Out Peril](https://github.com/cpzjunior/extreme-ironing-championship):
-  side-view platforming, board setup and ironing in a five-discipline championship.
-  Closest for variable jumps, hazards, inverted-pendulum and grid minigames.
-- [Galactic Border Control: Human Quarantine](https://github.com/cpzjunior/galactic-border-control): satirical
-  inspection and management where a rulebook decides every stamp.
-  Closest for shift state machines, procedural cases, incidents and progressive rules.
-- [Infinite Backrooms Manager: Entity-Proof Audit](https://github.com/cpzjunior/infinite-backrooms-manager):
-  top-down management in endless procedurally computed corridors.
-  Closest for infinite worlds, inventory, orders, entity AI and audit goals.
-- [Minezone Pathfinder: Creating the Safe Route](https://github.com/cpzjunior/minezone-pathfinder): minefield puzzle where a limited scanner
-  reveals a safe route across dangerous terrain.
-  Closest for logic puzzles, route planning, generated maps and solver validation.
-- [Paddle Grand Master: The World Circuit](https://github.com/cpzjunior/paddle-grand-master): Pong-like paddle game with tournaments.
-  Closest for paddles, ball bounces and trajectory prediction.
-- [Parasite Shooter: Microscopic Menace](https://github.com/cpzjunior/parasite-shooter): microscopic top-down shooter with campaigns,
-  survival waves, bosses and upgrades.
-  Closest for top-down shooting, enemy behavior, boss phases and generated maps.
-- [Seiji-Man: Public Money Dash](https://github.com/cpzjunior/seiji-man): maze chase where a politician collects coins while chasers hunt him.
-  Closest for text-map mazes on a cell grid, corridor movement and chasers with personalities
-  that path with breadth-first search.
-- [Shared Stack Duel: One Board, Two Rivals](https://github.com/cpzjunior/shared-stack-duel): turn-based falling-block duel
-  where two rivals alternate on one shared board.
-  Closest for shared-board rules, alternating turns, falling pieces and a placement-search bot.
-- [Slinky Escape: No Cage Can Hold My Hunger](https://github.com/cpzjunior/slinky-escape): top-down snake escaping through the house and the city.
-  Closest for step movement with a turn queue, A* chasers, stars for par times and darkness
-  with light cones.
-- [The Counterspy: Infiltrate, Disguise, Discover](https://github.com/cpzjunior/the-counterspy): side-view stealth with disguises,
-  suspicion, guards and a lockdown escape.
-  Closest for building navigation, guard state machines, witness detection and stealth rules.
-- [To the Moon and Beyond: One Leap For My Cheese](https://github.com/cpzjunior/to-the-moon-and-beyond): vertical
-  platformer with automatic meteor bounces and timed Super Bounces.
-  Closest for pogo physics, timed inputs, reachability checks and endless climbing.
-- [Trebucket Siege: Ballistic Warfare in Motion](https://github.com/cpzjunior/trebucket-siege): real-time side-view siege
-  with mobile trebuchets, projectiles and destructible structures.
-  Closest for projectile physics, wind, structural support and collapse.
-- [Varzea Soccer: Inglourious Ballers](https://github.com/cpzjunior/varzea-soccer): single-player slapstick
-  arcade football with quick matches, championships, careers and chaos interruptions.
-  Closest for soccer match rules, team editing, progression and randomized match events.
-
-When a game serves as the base, copy its generic files (menus, saves, localization, scene
-manager, audio renderer, build files) with shell commands and replace the
-namespace; do not retype them or create a shared library, so each repository reads on its
-own. Then search for leftovers of the old game's name.
-
-Reusing a base game is optional. Without a local clone (no git access, or the GitHub API is
-refused), read a reference's `README.ai.md` and files only for consultation, through raw URLs
-such as `https://raw.githubusercontent.com/cpzjunior/slinky-escape/HEAD/README.ai.md`, and write the generic files from this skill and its references instead.
+Optional references, each with what it is closest for. When the new game may share
+mechanics with one of them, read [references/games.md](references/games.md): it lists them
+and says how to reuse a base game.
 
 ## Workflow
 
@@ -84,9 +31,8 @@ such as `https://raw.githubusercontent.com/cpzjunior/slinky-escape/HEAD/README.a
    (if planned), verification.
 4. Finish with what changed, how it was verified and what still needs a real build and
    playtest.
-5. Propose new entries for "Lessons learned": problems that cost a fix in this game and could
-   happen in the next one, one line each with the reason. Skip what the skill already says.
-   Add them to this file only after the user approves.
+5. Propose new lessons learned as "Improving this skill" says: problems that cost a fix in this
+   game and could happen in the next one.
 
 ## Project layout
 
@@ -237,27 +183,8 @@ again; never edit the copy in a game.
   while recording; the longest language (usually German) in every menu; the first stage
   really easy for a newcomer; settings and progress kept after closing and reopening.
 
-## Lessons learned
+## Improving this skill
 
-- Random choices inside `Draw` change every frame: pick once and store the key.
-- Long names collide with score digits: use a smaller scale and check the layout.
-- AI ratings used to decide AI-vs-AI matches must not saturate at the top.
-- A charged ability should end when the opponent touches the object, after a timeout or at
-  a score, never last forever.
-- Rules that prevent stalling (possession limits) also save the game from objects that
-  stop where nobody can reach them.
-- After installing ffmpeg, the IDE and terminals keep the old `PATH` until reopened (or
-  after a restart); until then F3 reports that ffmpeg is missing.
-- Stopping the game with the debugger's Stop button kills the process and can leave a
-  broken MP4: stop with F3 or close the window.
-- `Environment.GetFolderPath(SpecialFolder.ApplicationData)` returns "" when the folder does not exist (a fresh Linux home has no `~/.config`), and with `SpecialFolderOption.Create` it throws (`IOException`, `UnauthorizedAccessException`) when the home is not writable: try ApplicationData with `Create`, then the user profile, then `Path.GetTempPath()`, catching those exceptions, and show a notice on screen when the saves go to the temp folder, because the empty path sent the saves next to the executable and the read-only home threw on start, and both crashed the game.
-- File-based `dotnet run` scripts (seen with .NET SDK 10.0.116) take `Directory.Build.props`: add explicit usings, and `#:property PublishAot=false` when the script calls trimming-unsafe APIs such as `JsonSerializer`, because missing implicit usings and AOT warnings (IL2026, IL3050) fail the build under `TreatWarningsAsErrors`; and run a script with `#:project` with `--no-cache`, because it reuses its cached build after the project changes and the balance simulation printed old numbers in silence.
-- Random puzzles can be ambiguous: choose the right answer first, then build the puzzle around
-  it, and test over many seeds that the rules find exactly that answer.
-- Menus over an animated backdrop need a translucent plate behind the text: moving art hides it.
-- Ignore input for about 0.25 s after the screen changes: a double click would answer the next
-  question before anyone reads it.
-- Do not use `Task.Run` for long work such as map generation: the browser has one thread. Advance an
-  iterator a few milliseconds per frame, which works the same everywhere.
-- When a script generates the translations, edit the script, never the JSON files: the next run
-  erases the change in silence.
+At the end of a task, propose new lessons learned as
+[references/lessons-learned.md](references/lessons-learned.md) says. Add them only after the
+user approves.

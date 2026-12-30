@@ -1,6 +1,25 @@
-# Base text variations
+# Base text and its variations
 
-Each placeholder in the base text of `SKILL.md` takes one of these variations.
+## Base text
+
+```text
+Style:
+- {LANGUAGE}
+{DETAIL}
+- Never cut negations (not, never, only), numbers, units or errors.
+- Code, commands, paths and errors: always literal.
+- No narration between steps/tools.
+- Full sentences for security warnings, irreversible actions or when I seem
+  confused.
+- Tools, searches and artifacts only when needed; nothing I did not ask for.
+- Essential information missing: ask before starting.
+
+Code:
+{PLAN}
+{PERMISSION}
+```
+
+Each placeholder takes one of the variations below.
 
 ## {LANGUAGE}
 

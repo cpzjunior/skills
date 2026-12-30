@@ -10,6 +10,9 @@ description: >
 
 # Customize dev instructions
 
+Read this whole file, then [references/lessons-learned.md](references/lessons-learned.md),
+before you start: the lessons make sense only after the rest.
+
 Produce a short, unambiguous text and put it where the agent actually reads it.
 The base text is fixed and only four parts vary, because developers finish a short
 interview and models follow a short text more reliably.
@@ -24,15 +27,14 @@ base text when needed.
    use them as they are, or answer the questions?
 3. If the user accepts, generate the text. Otherwise ask about all four items at once, with
    selectable options when a tool offers them. An unanswered question keeps the value shown
-   in step 2.
+   in step 2. Generate from the base text in [references/variants.md](references/variants.md),
+   read before generating, replacing each placeholder with the chosen variation.
 4. If instructions already exist, follow "Fix existing instructions". When the target is a
    file you can read, use its contents; otherwise ask for the text unless it is in the
    conversation.
 5. Follow "Check other layers and agents" and "Enforce permissions".
 6. Run the checks in "Verify", then follow "Apply".
-7. Propose new entries for "Lessons learned": problems that cost a fix in this session and
-   could happen again, one line each with the reason. Skip what the skill already says. Add
-   them to this file only after the user approves.
+7. Propose new lessons learned as "Improving this skill" says.
 
 | Item | Default | Alternatives |
 |---|---|---|
@@ -59,28 +61,6 @@ the file that wins, or tell the user which file is hiding the one they expected.
 
 If an environment variable can move the folder (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`), check it
 before assuming the default path.
-
-## Base text
-
-Replace each placeholder with the chosen variation from
-[references/variants.md](references/variants.md). Read that file before generating.
-
-```text
-Style:
-- {LANGUAGE}
-{DETAIL}
-- Never cut negations (not, never, only), numbers, units or errors.
-- Code, commands, paths and errors: always literal.
-- No narration between steps/tools.
-- Full sentences for security warnings, irreversible actions or when I seem
-  confused.
-- Tools, searches and artifacts only when needed; nothing I did not ask for.
-- Essential information missing: ask before starting.
-
-Code:
-{PLAN}
-{PERMISSION}
-```
 
 ## Fix existing instructions
 
@@ -155,12 +135,11 @@ When the target is a settings field in an interface, or you cannot write the fil
 3. The exact menu path or file path from the table. Warn that pasting over the field erases
    the current text and that the change applies to new conversations.
 
-Never write without an approved diff, and never change the user's account settings through a
-browser or an API: the user pastes into interface fields themselves.
+Never change the user's account settings through a browser or an API: the user pastes into
+interface fields themselves.
 
-## Lessons learned
+## Improving this skill
 
-- Documentation moves and products get renamed: the Cursor and Windsurf links redirected to
-  other products' pages. Confirm which product a page describes before trusting its row.
-- An instruction file can be ignored without warning by a sibling file, such as `AGENTS.md`
-  next to a `CLAUDE.md`. That is why the shadowing check comes before writing.
+At the end of a task, propose new lessons learned as
+[references/lessons-learned.md](references/lessons-learned.md) says. Add them only after the
+user approves.

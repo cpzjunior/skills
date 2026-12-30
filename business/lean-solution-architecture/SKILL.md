@@ -11,6 +11,9 @@ description: >
 
 # Lean solution architecture
 
+Read this whole file, then [references/lessons-learned.md](references/lessons-learned.md),
+before you start: the lessons make sense only after the rest.
+
 A solution architecture earns its place only by the questions it answers. Produce the
 smallest set of views and decisions that lets the team build, review and change the
 solution, and stop there: an unused section costs reading time and goes stale.
@@ -71,26 +74,8 @@ only when it answers a question this solution has.
 
 Write files only where the user asks; otherwise show them in the conversation.
 
-## Lessons learned
-
-- Route every edge with explicit ports and waypoints and check segments against boxes,
-  because the reference's checks passed a diagram whose arrow ran through a container.
-- When the Decision Model is still `exploring`, design the recommended alternative, mark
-  the page provisional and keep ADRs `proposed`, because a run between agents never reaches
-  a decided direction.
-- When no implementation repository exists, write the ADRs to an `adr/` folder next to the
-  page, because inlining them pushed the page past about 80 lines.
-- Put an external system on the top row when it talks to both people, because the
-  bottom-row rule forced a crossing.
-
 ## Improving this skill
 
-At the end of a task, propose new entries for a `Lessons learned` section: problems that cost
-a fix and could happen again, one line each with the reason. Skip what the skill already
-says. Add them to this file only after the user approves.
-
-When a problem comes back after a lesson already covers it, propose a check in a script or a
-test instead of rewording the lesson, because a second miss shows the text is not enough; say
-so when no check can catch it. For each approved lesson, check whether it also applies to the
-other skills of this domain (the table in `../SKILL.md`) and propose it there too, or say in
-one line why it does not.
+At the end of a task, propose new lessons learned as
+[references/lessons-learned.md](references/lessons-learned.md) says. Add them only after the
+user approves.

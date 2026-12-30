@@ -5,6 +5,9 @@ description: Take a game from idea to a refined MonoGame (C#/.NET) 2D game with 
 
 # MonoGame game pipeline
 
+Read this whole file, then [references/lessons-learned.md](references/lessons-learned.md),
+before you start: the lessons make sense only after the rest.
+
 Each phase is a separate skill that does one job well; this skill only sequences them and
 holds the gates. A gate is where the user decides, because every later phase builds on what
 the gate accepted: fixing a concept after the art is done redoes three phases.
@@ -46,7 +49,8 @@ not ask twice.
 5. **After the last gate**, write the wrap-up: what each phase produced, the decisions at
    each gate, what is still open and the user's own playtest checklist; then collect the
    lessons learned that each phase skill proposed, record them in `pipeline.md` with the
-   skill each one is for, and ask which to add. Editing a skill is a separate change the
+   skill each one is for, and ask which to add to that skill's
+   `references/lessons-learned.md`. Editing a skill is a separate change the
    user approves; the skills may be read-only or in another repository.
 
 Only an explicit yes advances ("aprovado", "pode seguir", "yes"). A question, a comment,
@@ -104,12 +108,6 @@ reopens before doing it.
 
 ## Improving this skill
 
-At the end of a pipeline, propose new entries for a `Lessons learned` section: problems that
-cost a fix and could happen again, one line each with the reason. Skip what the skill already
-says. Add them to this file only after the user approves.
-
-When a problem comes back after a lesson already covers it, propose a check in a script or a
-test instead of rewording the lesson, because a second miss shows the text is not enough; say
-so when no check can catch it. For each approved lesson, check whether it also applies to the
-other skills of this domain (the table in `../SKILL.md`) and propose it there too, or say in
-one line why it does not.
+At the end of a pipeline, propose new lessons learned as
+[references/lessons-learned.md](references/lessons-learned.md) says. Add them only after the
+user approves.

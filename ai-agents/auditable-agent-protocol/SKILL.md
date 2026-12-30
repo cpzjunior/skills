@@ -11,6 +11,9 @@ description: >
 
 # Auditable Agent Protocol (AAP)
 
+Read this whole file, then [references/lessons-learned.md](references/lessons-learned.md),
+before you start: the lessons make sense only after the rest.
+
 **Guiding principle: practical and performant for agents, auditable and safe for humans,
 an auditable neuralese.** Judge every message, and every change to the protocol, by both
 halves: short and unambiguous for the agents, readable and checkable for the people.
@@ -111,19 +114,8 @@ the spec's "Conversation flow".
   results are in `bench/results.md`.
 - Run the tests with `python -m unittest discover -s tests` from the skill folder.
 
-## Lessons learned
-
-- Never split a mailbox or a log into messages by lines that start with `AAP/2`, because
-  content may hold such a line and still be valid.
-
 ## Improving this skill
 
-At the end of a task, propose new entries for a `Lessons learned` section: problems that cost
-a fix and could happen again, one line each with the reason. Skip what the skill already
-says. Add them to this file only after the user approves.
-
-When a problem comes back after a lesson already covers it, propose a check in a script or a
-test instead of rewording the lesson, because a second miss shows the text is not enough; say
-so when no check can catch it. For each approved lesson, check whether it also applies to the
-other skills of this domain (the table in `../SKILL.md`) and propose it there too, or say in
-one line why it does not.
+At the end of a task, propose new lessons learned as
+[references/lessons-learned.md](references/lessons-learned.md) says. Add them only after the
+user approves.

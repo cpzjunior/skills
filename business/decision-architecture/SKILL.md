@@ -19,6 +19,9 @@ description: >
 
 # Decision Architecture
 
+Read this whole file, then [references/lessons-learned.md](references/lessons-learned.md),
+before you start: the lessons make sense only after the rest.
+
 A method-independent way to understand the *structure* of a decision before
 choosing how to decide it. It is based on the Decision Architecture Handbook
 (https://github.com/cpzjunior/decision-architecture-handbook, CC BY 4.0), which
@@ -113,10 +116,7 @@ Read the reference file only when you actually use that dimension.
 | New evidence, changed circumstances, outcomes differ from expectations, or a past decision is being revisited | Evolution | `references/evolution.md` |
 
 Several dimensions can apply in one turn, and a dimension can be applied many
-times. Typical patterns: an unclear problem calls for context; an overly broad
-one for domain; a "we should adopt X" calls for objectives; an unverified
-critical assumption for risks; competing alternatives for consequences; new
-evidence on an existing decision for evolution.
+times.
 
 ## Handling insufficient information
 
@@ -175,6 +175,8 @@ comparison, a suggested next investigation, or a status update.
 - If a user asks "which should I choose?", give a reasoned view tied to their
   objectives and the open uncertainties, state what would change your view,
   and leave the commitment to them.
+- Write nothing outside the conversation unless the user asks for a file; then offer a
+  decision record or a snapshot.
 
 ## From structure to method
 
@@ -195,34 +197,8 @@ on as `delegated`, and return the open question that only the decision-maker can
 part of the output. Downstream skills, such as `../lean-solution-architecture/SKILL.md`,
 design the recommended alternative as provisional.
 
-## Operational constraints
-
-- Do not require completion of all six dimensions or impose a linear order.
-- Do not automatically choose an alternative for the user.
-- Do not confuse analysis with authorization or commitment.
-- Do not invent evidence or stakeholder positions.
-- Do not lose historical rationale during revisions.
-- Do not persist anything outside the conversation unless the user asks for a
-  file (then offer a decision record or snapshot).
-- Keep the interaction focused on improving the decision.
-
-## Lessons learned
-
-- When another agent calls the skill, the requester is not the decision-maker: keep status
-  `exploring` and return the open question as output, because no one in the run can commit.
-- Inputs relayed by another agent need their own source tag, because `user` overstates them
-  and `agent_inference` claims them as the agent's own.
-- When you delegate, state the original requester's language in the request, because the
-  receiver cannot otherwise follow the relayed-language rule.
-
 ## Improving this skill
 
-At the end of a task, propose new entries for a `Lessons learned` section: problems that cost
-a fix and could happen again, one line each with the reason. Skip what the skill already
-says. Add them to this file only after the user approves.
-
-When a problem comes back after a lesson already covers it, propose a check in a script or a
-test instead of rewording the lesson, because a second miss shows the text is not enough; say
-so when no check can catch it. For each approved lesson, check whether it also applies to the
-other skills of this domain (the table in `../SKILL.md`) and propose it there too, or say in
-one line why it does not.
+At the end of a task, propose new lessons learned as
+[references/lessons-learned.md](references/lessons-learned.md) says. Add them only after the
+user approves.

@@ -27,7 +27,11 @@ um domínio novo direto num pull request, descrevendo a tarefa que ele cobre.
   tabela.
 * Escreva para agentes: instruções curtas e diretas, com o porquê das regras, sem caminhos
   pessoais nem detalhes de uma máquina específica.
-* Prefira lições comprovadas em projetos reais e coloque o link quando forem públicos.
+* Prefira lições comprovadas em projetos reais e coloque o link quando forem públicos. Cada
+  skill guarda suas lessons learned em `references/lessons-learned.md`, lido depois do
+  `SKILL.md` e antes de começar.
+* Deixe no `SKILL.md` só o que todo uso precisa; o que só alguns usos precisam vai para
+  `references/`.
 * Atualize o README (em todos os idiomas) só ao adicionar ou renomear um domínio; as skills
   são listadas apenas na tabela do domínio.
 
