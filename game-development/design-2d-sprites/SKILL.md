@@ -29,10 +29,15 @@ Talk in the user's language.
    step 1), in the same message as the table. When the user references
    an existing character, translate it as that file says and show the translated sheet for
    confirmation before drawing. When the game has more than one sprite, or will, set up the
-   game palette and the roles first, with [references/cast.md](references/cast.md).
+   game palette, its style sheet and the roles first, with [references/cast.md](references/cast.md).
+   Fill the sheet's `Techniques` with names from [references/glossary.md](references/glossary.md).
+   When the user asks for an effect in words ("metallic", "a heavy hit", "glowing") or in 3D
+   terms (normal map, shadow map, volumetric light), translate it there to the 2D technique and
+   say whether the sprite paints it or the game renders it with a shader or code.
 3. **Draw the base frame in the illustrator's order** from [references/craft.md](references/craft.md):
    silhouette and line of action first, in 3/4 view; then values; then color, with one fixed
-   light, a 3-tone ramp per material and an outline from each material's darkest tone.
+   light, a 3-tone ramp per material and an outline from each material's darkest tone; then
+   the techniques the sheet names, each placed as glossary.md describes.
 4. **Render and look.** Run `python scripts/sprites.py render <file> --out <dir>` and open the
    scaled sheet, the silhouette and the gray view. Check the list in "Review" and the
    warnings. Fix and render again, at most 3 rounds; then show the result and say what still
@@ -47,7 +52,8 @@ Talk in the user's language.
 6. **Build the frames from parts.** At any size, write a small script that defines the parts
    (head, body, arm, legs, loose parts such as a scarf or cape) once, places them with an
    offset per frame and writes the frames into the JSON. Change only what moves, and follow
-   the animation rules in craft.md (key poses, bob of one pixel, loose parts one frame late).
+   the animation rules in craft.md (key poses, bob of one pixel, loose parts one frame late) and
+   the animation terms the sheet names (glossary.md: ease, arcs, smear, impact frame).
    Render the whole sheet and review again, with the onion view for the spacing of the motion.
    Give each animation an fps that divides 60, or `ticks` per frame to hold the key poses
    longer, and a `loop` (sizing.md). Editing every frame by hand drifts: one run's
@@ -152,6 +158,8 @@ load the per-frame PNGs.
   same game: the same light, outline and pixel size, a mob no taller than the hero (cast.md).
 - **Consistency:** head size, eyes and colors stay the same across frames; only moving
   parts change.
+- **Named defects:** name each problem with its term from glossary.md (pillow shading, banding,
+  jaggies, halo, tangent, muddy color) and fix it, so the fix is the known one.
 - **Originality:** nothing that identifies a character from another work (see the sheet).
 
 ## Limits

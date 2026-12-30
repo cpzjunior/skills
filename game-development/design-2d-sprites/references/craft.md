@@ -2,7 +2,9 @@
 
 What separates a sprite that looks drawn by a child from one drawn by an illustrator is a
 short list of named techniques. Each rule below is checkable, and the script checks the ones
-marked (check).
+marked (check). [glossary.md](glossary.md) names every technique and defect used here, adds the
+ones these rules leave out (light, materials, dithering, effects, animation terms) and says
+which effects the game renders instead of the sprite.
 
 ## Work in the illustrator's order
 
@@ -30,7 +32,11 @@ marked (check).
 - **Share tones between ramps** to stay under 16 colors: the darkest tone of the hat can be
   the shoes and the eye.
 - **Shadow shapes, not gradients:** place shadow where a form turns away (under the hat brim,
-  under the chin, inside the arm), as solid shapes. No dithering or banding at this size.
+  under the chin, inside the arm), as solid shapes, with the light tone on the faces toward the
+  light. Shading that darkens every edge and lights the middle is pillow shading, and tones in
+  stripes of equal width along the outline are banding: both flatten the form. Dithering only
+  for transparency, large fades and effects, never inside a character under 32 px
+  (glossary.md, "Dithering and texture").
 
 ## Outline
 
@@ -67,6 +73,9 @@ marked (check).
   step of a doubled staircase, the one pixel to drop; the corner of a filled shape is not a
   doubled line and is not listed.
 - **Clusters, not noise:** highlights and shadows come in clusters of 2 or more pixels.
+- **Anti-aliasing only toward the inside:** an intermediate tone on the inside corner of a long
+  step smooths a curve from 24 px; on the outer edge it turns into a halo over the background
+  (glossary.md, "Manual anti-aliasing").
 
 ## Face and hands
 
@@ -167,9 +176,16 @@ animation and the peak of a win, and name it in the character sheet.
 - **Anticipation:** a small move opposite to the action before it (crouch before the jump,
   arm back before the hit).
 - **Squash and stretch:** the body lowers one pixel on contact and rises one pixel on
-  passing; the hit frame stretches toward the target.
-- **Overlapping action:** loose parts (scarf, cape, hair, tail) follow one frame behind the
-  body, so they keep moving when the body stops.
+  passing; the hit frame stretches toward the target. Keep the volume: 1 px less in height is
+  1 px more in width.
+- **Follow-through, overlapping action and drag:** three different things. Follow-through: a
+  part goes one frame past its rest position when the action stops, then settles. Overlapping
+  action: parts reach a pose at different frames (the head one frame after the body). Drag:
+  loose parts (scarf, cape, hair, tail) lag behind the point they hang from. The recipes below
+  build each one.
+- **Fast actions:** a smear frame, an impact frame and the startup, active and recovery phases
+  of an attack are in glossary.md, "Animation", with their ticks; a move smaller than a pixel
+  is sub-pixel animation, done by changing edge tones instead of moving pixels.
 - **Arms opposite to legs** in a walk, and the arm that swings forward breaks the silhouette.
 
 ### Motion recipes

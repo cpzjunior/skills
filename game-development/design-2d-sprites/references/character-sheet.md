@@ -13,6 +13,7 @@ Fill this before drawing; it is the brief every frame is checked against.
 | Signature trait | One detail that makes it memorable and survives at 1x |
 | Pose and mood | Default stance and attitude |
 | Inspirations | 2 or 3 archetypes or traits, never a named character's identifying design |
+| Techniques | The named techniques from [glossary.md](glossary.md): the game style sheet's lines ([cast.md](cast.md)), then what is this sprite's own, per material and per animation |
 
 ## Translating references to existing characters
 
@@ -59,3 +60,4 @@ it in the sheet in their words and translate it to proportions and faces with cr
 | Signature trait | A red scarf whose tail trails behind and keeps moving after the body |
 | Pose and mood | Leaning forward, relentless |
 | Inspirations | noir detective, trench coat, slow but relentless |
+| Techniques | Game: key light top-left, selout, AA inside only, no dithering, no dynamic light. Own: cast shadow of the hat brim on the face, painted occlusion under the coat collar, drag on the scarf in the walk, a blink as secondary action in the idle |

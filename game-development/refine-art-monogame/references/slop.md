@@ -16,6 +16,12 @@ script measures the ones marked (measured); judge the rest by looking at the cap
   values look like a mistake, not a choice. Fix: merge them into one ramp tone.
 - **Flat fills**: shapes with one color and no light. Fix: a 3-tone ramp with one light
   direction for the whole game (design-2d-sprites).
+- **Pillow shading**: every edge dark and the middle light, whatever side the light is on.
+  The form looks inflated and the light has no direction. Fix: light tone on the faces toward
+  the game's light, shadow on the faces away from it (design-2d-sprites, `glossary.md`).
+- **Banding**: shading in stripes of equal width that follow the outline, so forms read as
+  rings. Fix: shadow shapes that follow the form, of varied widths (design-2d-sprites,
+  `glossary.md`).
 
 ## Edges and scale
 

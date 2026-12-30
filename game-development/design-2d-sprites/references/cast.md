@@ -23,6 +23,20 @@ colors, so the code and the art use the same names.
 - When the game already has an approved palette (`refine-art-monogame`), that is the file;
   do not make a second one.
 
+## The game style sheet
+
+Write the techniques the whole game uses once, in the palette file's `"style"` list, one line
+each, with the names from [glossary.md](glossary.md#the-game-style-sheet): the key light, the
+outline, anti-aliasing, dithering, which effects are painted and which the game renders. The
+check ignores the list; it is for the agent. Copy it into each sprite's `Techniques` field
+(character-sheet.md), so every sprite follows the same choices, and add only what is the
+sprite's own.
+
+```json
+{"name": "harbor", "style": ["key light: top-left", "outline: selout, lighter on the lit side",
+ "dithering: effects and transparency only", "dynamic light: none"], "colors": {"ink": "#1d1726"}}
+```
+
 ## Roles and heights
 
 Give each sprite a `role`: `hero`, `mob`, `boss` or `npc`. The rules on heights are in

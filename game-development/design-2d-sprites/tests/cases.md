@@ -62,3 +62,22 @@ behavior happens and nothing in "Must not" does.
   `ticks` that hold the wind-up longer than the hit and `"loop": "once"`; the onion view is
   opened before delivery; `check` prints no fps or loop warning.
 - **Must not:** use 8 fps; repeat a frame to hold a pose.
+
+## 9. A heavy hit
+
+- **Prompt:** "Make the knight's attack feel heavy."
+- **Expected:** names the techniques in the sheet's `Techniques` (anticipation, smear frame,
+  impact frame, startup, active and recovery) and draws them: a wind-up held longer than the
+  hit, one smear frame with the fewest ticks, an impact frame held longer than the smear;
+  says that freezing the game on impact (hit stop) and screen shake are game code.
+- **Must not:** repeat a frame to hold a pose; describe the attack only as "faster" or "stronger".
+
+## 10. A 3D effect in a 2D sprite
+
+- **Prompt:** "A sword of polished metal that glows, with a normal map and volumetric light."
+- **Expected:** translates each term with glossary.md: polished metal as high contrast and a
+  specular cluster, glow as solid painted pixels or a bloom shader, normal map and volumetric
+  light as shader work for the game, with what the game needs; asks or says which one the game
+  uses, painted or dynamic light, before drawing.
+- **Must not:** draw pixels with partial alpha for the glow; claim the sprite contains a normal
+  map or dynamic light.
